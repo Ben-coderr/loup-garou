@@ -1,241 +1,83 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import { View, Text, StyleSheet } from 'react-native';
 import { Player } from '../../types';
-import { ROLE_MAP } from '../../data/roles';
-import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
+import { ROLES } from '../../constants/roles';
+import { COLORS, SPACING, FONT_SIZE } from '../../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
 
 interface PlayerCardProps {
     player: Player;
-    roleId?: string;
-    showRole?: boolean;
-    selected?: boolean;
-    onPress?: () => void;
-    onLongPress?: () => void;
-    compact?: boolean;
-    style?: ViewStyle;
 }
 
-export function PlayerCard({
-    player,
-    roleId,
-    showRole = false,
-    selected = false,
-    onPress,
-    onLongPress,
-    compact = false,
-    style,
-}: PlayerCardProps) {
-    const role = roleId ? ROLE_MAP[roleId] : undefined;
-
-    const handlePress = () => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress?.();
-    };
-
-    const getBorderColor = () => {
-        if (selected) return Colors.primary;
-        if (!player.isAlive) return Colors.dead;
-        if (player.isLover) return Colors.lover;
-        return Colors.border;
-    };
-
-    const getStatusColor = () => {
-        if (!player.isAlive) return Colors.dead;
-        return Colors.alive;
-    };
-
-    const initials = player.name.substring(0, 2).toUpperCase();
-
-    if (compact) {
-        return (
-            <TouchableOpacity
-                onPress={handlePress}
-                onLongPress={onLongPress}
-                activeOpacity={0.7}
-                disabled={!onPress}
-                style={[styles.compactContainer, { borderColor: getBorderColor() }, !player.isAlive && styles.deadCard, selected && styles.selected, style]}
-            >
-                <View style={[styles.compactAvatar, { backgroundColor: getStatusColor() + '30' }]}>
-                    <Text style={[styles.compactInitials, { color: getStatusColor() }]}>{initials}</Text>
-                </View>
-                <Text style={[styles.compactName, !player.isAlive && styles.deadText]} numberOfLines={1}>
-                    {player.name}
-                </Text>
-                {player.isMayor && <Ionicons name="star" size={12} color={Colors.mayor} />}
-                {player.isLover && <Ionicons name="heart" size={12} color={Colors.lover} />}
-                {!player.isAlive && <Ionicons name="close-circle" size={14} color={Colors.deadRed} />}
-            </TouchableOpacity>
-        );
-    }
+export default function PlayerCard({ player }: PlayerCardProps) {
+    const role = ROLES[player.roleId];
 
     return (
-        <TouchableOpacity
-            onPress={handlePress}
-            onLongPress={onLongPress}
-            activeOpacity={0.7}
-            disabled={!onPress}
-            style={[
-                styles.container,
-                { borderColor: getBorderColor() },
-                !player.isAlive && styles.deadCard,
-                selected && styles.selected,
-                style,
-            ]}
-        >
-            {/* Avatar */}
-            <View style={[styles.avatar, { backgroundColor: getStatusColor() + '30' }]}>
-                <Text style={[styles.initials, { color: getStatusColor() }]}>{initials}</Text>
-                {player.isMayor && (
-                    <View style={styles.mayorBadge}>
-                        <Ionicons name="star" size={14} color={Colors.mayor} />
-                    </View>
-                )}
-                {player.isLover && (
-                    <View style={styles.loverBadge}>
-                        <Ionicons name="heart" size={10} color={Colors.lover} />
-                    </View>
-                )}
+        <View style={[styles.card, !player.isAlive && styles.deadCard]}>
+            <View style={styles.row}>
+                <Text style={[styles.name, !player.isAlive && styles.deadText]}>
+                    {player.name}
+                </Text>
+                {!player.isAlive && <Ionicons name="skull-outline" size={18} color={COLORS.danger} />}
             </View>
 
-            {/* Name */}
-            <Text style={[styles.name, !player.isAlive && styles.deadText]} numberOfLines={1}>
-                {player.name}
-            </Text>
-
-            {/* Role (if shown) */}
-            {showRole && role && (
-                <View style={[styles.roleBadge, { backgroundColor: role.faction === 'werewolf' ? Colors.werewolf + '30' : role.faction === 'solo' ? Colors.accent + '30' : Colors.villager + '30' }]}>
-                    <Ionicons
-                        name={role.icon as any}
-                        size={10}
-                        color={role.faction === 'werewolf' ? Colors.werewolf : role.faction === 'solo' ? Colors.accent : Colors.villager}
-                    />
-                    <Text style={[styles.roleText, { color: role.faction === 'werewolf' ? Colors.werewolf : role.faction === 'solo' ? Colors.accent : Colors.villager }]}>
-                        {role.name}
-                    </Text>
+            {player.isAlive && (
+                <View style={styles.statusRow}>
+                    <Text style={styles.roleName}>{role.name}</Text>
+                    <View style={styles.badges}>
+                        {player.isMuted && <Ionicons name="mic-off" size={14} color={COLORS.accent} style={styles.badgeIcon} />}
+                        {player.isLinked && <Ionicons name="heart" size={14} color="#FF69B4" style={styles.badgeIcon} />}
+                        {player.isMayor && <Ionicons name="ribbon" size={14} color={COLORS.accent} style={styles.badgeIcon} />}
+                    </View>
                 </View>
             )}
-
-            {/* Dead overlay */}
-            {!player.isAlive && (
-                <View style={styles.deadOverlay}>
-                    <Ionicons name="skull" size={20} color={Colors.deadRed} />
-                </View>
-            )}
-        </TouchableOpacity>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.md,
-        borderWidth: 2,
-        padding: Spacing.sm,
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 90,
-        height: 110,
-        position: 'relative',
-    },
-    selected: {
-        backgroundColor: Colors.primary + '15',
-        ...Shadow.glow(Colors.primary),
+    card: {
+        backgroundColor: COLORS.surface,
+        padding: SPACING.md,
+        borderRadius: 12,
+        marginBottom: SPACING.sm,
+        width: '48%', // Approx half width for grid
+        borderWidth: 1,
+        borderColor: COLORS.secondary + '30',
     },
     deadCard: {
         opacity: 0.6,
+        backgroundColor: '#000',
+        borderColor: COLORS.neutral,
     },
-    avatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+    row: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
         alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: Spacing.xs,
-        position: 'relative',
-    },
-    initials: {
-        fontSize: FontSize.md,
-        fontWeight: '800',
-    },
-    mayorBadge: {
-        position: 'absolute',
-        top: -4,
-        right: -4,
-        backgroundColor: Colors.surface,
-        borderRadius: 10,
-        width: 20,
-        height: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    loverBadge: {
-        position: 'absolute',
-        bottom: -2,
-        right: -4,
-        backgroundColor: Colors.surface,
-        borderRadius: 8,
-        width: 16,
-        height: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
     },
     name: {
-        color: Colors.textPrimary,
-        fontSize: FontSize.xs,
-        fontWeight: '600',
-        textAlign: 'center',
+        color: COLORS.text,
+        fontSize: FONT_SIZE.md,
+        fontWeight: 'bold',
     },
     deadText: {
-        color: Colors.dead,
+        color: COLORS.neutral,
         textDecorationLine: 'line-through',
     },
-    roleBadge: {
+    statusRow: {
         flexDirection: 'row',
+        justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: BorderRadius.sm,
-        marginTop: 2,
-        gap: 3,
+        marginTop: 6,
     },
-    roleText: {
-        fontSize: 9,
-        fontWeight: '700',
+    roleName: {
+        color: COLORS.textSecondary,
+        fontSize: FONT_SIZE.sm,
     },
-    deadOverlay: {
-        position: 'absolute',
-        top: 4,
-        right: 4,
-    },
-    // Compact variant
-    compactContainer: {
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.sm,
-        borderWidth: 1.5,
-        paddingVertical: Spacing.sm,
-        paddingHorizontal: Spacing.md,
+    badges: {
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.sm,
     },
-    compactAvatar: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    compactInitials: {
-        fontSize: FontSize.sm,
-        fontWeight: '800',
-    },
-    compactName: {
-        flex: 1,
-        color: Colors.textPrimary,
-        fontSize: FontSize.md,
-        fontWeight: '600',
+    badgeIcon: {
+        marginLeft: 4,
     },
 });

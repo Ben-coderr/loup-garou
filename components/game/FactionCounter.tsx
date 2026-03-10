@@ -1,38 +1,27 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useGameStore } from '../../store/gameStore';
+import { ROLES } from '../../constants/roles';
+import { COLORS, SPACING, FONT_SIZE } from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, BorderRadius, FontSize, Spacing } from '../../constants/theme';
 
-interface FactionCounterProps {
-    werewolves: number;
-    villagers: number;
-    total: number;
-}
+export default function FactionCounter() {
+    const { players } = useGameStore();
+    const alivePlayers = players.filter(p => p.isAlive);
 
-export function FactionCounter({ werewolves, villagers, total }: FactionCounterProps) {
+    const villageCount = alivePlayers.filter(p => ROLES[p.roleId].faction === 'VILLAGE').length;
+    const wolfCount = alivePlayers.filter(p => ROLES[p.roleId].faction === 'WEREWOLVES').length;
+
     return (
         <View style={styles.container}>
-            {/* Villagers */}
-            <View style={styles.factionBlock}>
-                <View style={[styles.iconCircle, { backgroundColor: Colors.villager + '25' }]}>
-                    <Ionicons name="people" size={20} color={Colors.villager} />
-                </View>
-                <Text style={[styles.count, { color: Colors.villager }]}>{villagers}</Text>
-                <Text style={styles.label}>Villagers</Text>
+            <View style={[styles.badge, styles.villageBadge]}>
+                <Ionicons name="home" size={16} color={COLORS.text} />
+                <Text style={styles.count}>{villageCount}</Text>
+                <Text style={styles.label}>Village</Text>
             </View>
-
-            {/* VS */}
-            <View style={styles.vsContainer}>
-                <Text style={styles.vs}>VS</Text>
-                <Text style={styles.totalText}>{total} alive</Text>
-            </View>
-
-            {/* Werewolves */}
-            <View style={styles.factionBlock}>
-                <View style={[styles.iconCircle, { backgroundColor: Colors.werewolf + '25' }]}>
-                    <Ionicons name="moon" size={20} color={Colors.werewolf} />
-                </View>
-                <Text style={[styles.count, { color: Colors.werewolf }]}>{werewolves}</Text>
+            <View style={[styles.badge, styles.wolfBadge]}>
+                <Ionicons name="skull" size={16} color={COLORS.text} />
+                <Text style={styles.count}>{wolfCount}</Text>
                 <Text style={styles.label}>Wolves</Text>
             </View>
         </View>
@@ -42,50 +31,32 @@ export function FactionCounter({ werewolves, villagers, total }: FactionCounterP
 const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
-        alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.lg,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        paddingVertical: Spacing.md,
-        paddingHorizontal: Spacing.lg,
-        gap: Spacing.lg,
+        padding: SPACING.md,
     },
-    factionBlock: {
+    badge: {
+        flexDirection: 'row',
         alignItems: 'center',
-        gap: Spacing.xs,
+        paddingVertical: SPACING.sm,
+        paddingHorizontal: SPACING.md,
+        borderRadius: 20,
+        marginHorizontal: SPACING.xs,
     },
-    iconCircle: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
+    villageBadge: {
+        backgroundColor: COLORS.secondary,
+    },
+    wolfBadge: {
+        backgroundColor: COLORS.danger,
     },
     count: {
-        fontSize: FontSize.xxl,
+        color: COLORS.text,
+        fontSize: FONT_SIZE.lg,
         fontWeight: '900',
+        marginHorizontal: 6,
     },
     label: {
-        fontSize: FontSize.xs,
-        color: Colors.textMuted,
-        fontWeight: '600',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-    },
-    vsContainer: {
-        alignItems: 'center',
-        gap: 2,
-    },
-    vs: {
-        fontSize: FontSize.lg,
-        fontWeight: '900',
-        color: Colors.textMuted,
-        letterSpacing: 2,
-    },
-    totalText: {
-        fontSize: FontSize.xs,
-        color: Colors.textMuted,
+        color: COLORS.textSecondary,
+        fontSize: FONT_SIZE.sm,
+        fontWeight: 'bold',
     },
 });
