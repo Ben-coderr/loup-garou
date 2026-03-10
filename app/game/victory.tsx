@@ -9,14 +9,22 @@ import {
 import { useRouter } from 'expo-router';
 import { useGameStore } from '../../store/gameStore';
 import { checkVictory } from '../../utils/gameLogic';
+import { saveGameSession } from '../../db/database';
 import { COLORS, SPACING, FONT_SIZE } from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect } from 'react';
 
 export default function VictoryScreen() {
-    const { players, resetGame } = useGameStore();
+    const { id, players, currentRound, resetGame } = useGameStore();
     const router = useRouter();
 
     const winner = checkVictory(players);
+
+    useEffect(() => {
+        if (winner) {
+            saveGameSession(id, players, currentRound, winner);
+        }
+    }, [winner, id, players, currentRound]);
 
     return (
         <SafeAreaView style={styles.container}>

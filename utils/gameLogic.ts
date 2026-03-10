@@ -1,4 +1,5 @@
-import { NightAction, Player, GameSession } from '../types';
+import { NightAction, Player, Faction } from '../types';
+import { ROLES } from '../constants/roles';
 
 export interface NightResult {
     eliminatedIds: string[];
