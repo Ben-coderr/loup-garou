@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -7,16 +7,22 @@ import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../../components/ui/Button';
 import { PlayerCard } from '../../components/game/PlayerCard';
+import { FactionCounter } from '../../components/game/FactionCounter';
+import { calculateFactionCounts } from '../../utils/gameLogic';
+import { SELECTABLE_ROLES } from '../../data/roles';
+
+const CHARGE_OPTIONS = [0, 1, 2, 3, 4];
 
 export default function SetupScreen() {
     const router = useRouter();
-    const { players, addPlayer, removePlayer, resetGame } = useGameStore();
+    const {
+        players, addPlayer, removePlayer, selectedRoles, assignedRoles,
+        witchPotions, setWitchCharges,
+        voleurSpareCards, setVoleurSpareCards,
+        gameMode,
+    } = useGameStore();
     const [nameInput, setNameInput] = useState('');
-
-    // Reset game when entering setup
-    React.useEffect(() => {
-        resetGame();
-    }, []);
+    const [showConfig, setShowConfig] = useState(false);
 
     const handleAddPlayer = () => {
         const name = nameInput.trim();
@@ -28,6 +34,20 @@ export default function SetupScreen() {
 
     const canProceed = players.length >= 4;
 
+    const factionCounts = useMemo(
+        () => calculateFactionCounts(players, assignedRoles),
+        [players, assignedRoles]
+    );
+
+    const hasWitch = selectedRoles.includes('witch');
+    const hasVoleur = selectedRoles.includes('voleur') || selectedRoles.includes('thief');
+
+    // Voleur spare card picker helper
+    const [spareSlot1, setSpareSlot1] = useState(voleurSpareCards[0] || '');
+    const [spareSlot2, setSpareSlot2] = useState(voleurSpareCards[1] || '');
+
+    const roleOptions = SELECTABLE_ROLES.filter(r => r.id !== 'voleur' && r.id !== 'thief');
+
     return (
         <SafeAreaView style={styles.container}>
             {/* Header */}
@@ -35,9 +55,11 @@ export default function SetupScreen() {
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
                     <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
                 </TouchableOpacity>
-                <View>
-                    <Text style={styles.headerTitle}>Player Roster</Text>
-                    <Text style={styles.headerSubtitle}>{players.length} player{players.length !== 1 ? 's' : ''} added</Text>
+                <View style={styles.headerTextBlock}>
+                    <Text style={styles.headerTitle}>Roster des Joueurs</Text>
+                    <Text style={styles.headerSubtitle}>
+                        {gameMode === 'physical' ? '🃏 Cartes Physiques' : '📱 Tout Numérique'} · {players.length} joueur{players.length !== 1 ? 's' : ''}
+                    </Text>
                 </View>
                 <View style={styles.countBadge}>
                     <Text style={styles.countText}>{players.length}/40</Text>
@@ -45,13 +67,13 @@ export default function SetupScreen() {
             </View>
 
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-                {/* Input */}
+                {/* Name Input */}
                 <View style={styles.inputRow}>
                     <View style={styles.inputContainer}>
                         <Ionicons name="person-add" size={20} color={Colors.textMuted} />
                         <TextInput
                             style={styles.input}
-                            placeholder="Enter player name..."
+                            placeholder="Nom du joueur..."
                             placeholderTextColor={Colors.textMuted}
                             value={nameInput}
                             onChangeText={setNameInput}
@@ -70,6 +92,97 @@ export default function SetupScreen() {
                         <Ionicons name="add" size={28} color={Colors.textPrimary} />
                     </TouchableOpacity>
                 </View>
+
+                {/* Live faction count */}
+                {players.length > 0 && (
+                    <View style={styles.factionRow}>
+                        <FactionCounter
+                            werewolves={factionCounts.werewolves}
+                            villagers={factionCounts.villagers}
+                            total={factionCounts.total}
+                        />
+                    </View>
+                )}
+
+                {/* Session Config Banner (Witch / Voleur) */}
+                {(hasWitch || hasVoleur) && (
+                    <TouchableOpacity
+                        style={styles.configBanner}
+                        onPress={() => setShowConfig(!showConfig)}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="settings" size={18} color={Colors.accent} />
+                        <Text style={styles.configBannerText}>Configuration de session</Text>
+                        <Ionicons name={showConfig ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                )}
+
+                {showConfig && (
+                    <View style={styles.configPanel}>
+                        {/* Sorcière Charges */}
+                        {hasWitch && (
+                            <View style={styles.configSection}>
+                                <Text style={styles.configTitle}>🧪 Sorcière — Charges de Potions</Text>
+                                <View style={styles.chargeRow}>
+                                    <Text style={styles.chargeLabel}>Vie</Text>
+                                    <View style={styles.chargeOptions}>
+                                        {CHARGE_OPTIONS.map(n => (
+                                            <TouchableOpacity
+                                                key={n}
+                                                style={[styles.chargePill, witchPotions.healCharges === n && styles.chargePillActive]}
+                                                onPress={() => setWitchCharges(n, witchPotions.poisonCharges)}
+                                            >
+                                                <Text style={[styles.chargeVal, witchPotions.healCharges === n && styles.chargeValActive]}>{n}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </View>
+                                </View>
+                                <View style={styles.chargeRow}>
+                                    <Text style={styles.chargeLabel}>Mort</Text>
+                                    <View style={styles.chargeOptions}>
+                                        {CHARGE_OPTIONS.map(n => (
+                                            <TouchableOpacity
+                                                key={n}
+                                                style={[styles.chargePill, witchPotions.poisonCharges === n && styles.chargePillActive]}
+                                                onPress={() => setWitchCharges(witchPotions.healCharges, n)}
+                                            >
+                                                <Text style={[styles.chargeVal, witchPotions.poisonCharges === n && styles.chargeValActive]}>{n}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </View>
+                                </View>
+                            </View>
+                        )}
+
+                        {/* Voleur Spare Cards */}
+                        {hasVoleur && (
+                            <View style={styles.configSection}>
+                                <Text style={styles.configTitle}>🎭 Voleur — 2 Cartes Supplémentaires</Text>
+                                {[
+                                    { label: 'Carte 1', val: spareSlot1, set: (v: string) => { setSpareSlot1(v); setVoleurSpareCards([v, spareSlot2]); } },
+                                    { label: 'Carte 2', val: spareSlot2, set: (v: string) => { setSpareSlot2(v); setVoleurSpareCards([spareSlot1, v]); } },
+                                ].map(slot => (
+                                    <View key={slot.label} style={styles.spareRow}>
+                                        <Text style={styles.spareLabel}>{slot.label}</Text>
+                                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.spareScroll}>
+                                            {roleOptions.map(r => (
+                                                <TouchableOpacity
+                                                    key={r.id}
+                                                    style={[styles.sparePill, slot.val === r.id && styles.sparePillActive]}
+                                                    onPress={() => slot.set(r.id)}
+                                                >
+                                                    <Text style={[styles.sparePillText, slot.val === r.id && styles.sparePillTextActive]}>
+                                                        {r.name}
+                                                    </Text>
+                                                </TouchableOpacity>
+                                            ))}
+                                        </ScrollView>
+                                    </View>
+                                ))}
+                            </View>
+                        )}
+                    </View>
+                )}
 
                 {/* Player List */}
                 <FlatList
@@ -97,8 +210,8 @@ export default function SetupScreen() {
                     ListEmptyComponent={
                         <View style={styles.emptyState}>
                             <Ionicons name="people-outline" size={64} color={Colors.textMuted} />
-                            <Text style={styles.emptyTitle}>No players yet</Text>
-                            <Text style={styles.emptyDesc}>Add at least 4 players to start a game</Text>
+                            <Text style={styles.emptyTitle}>Aucun joueur</Text>
+                            <Text style={styles.emptyDesc}>Ajoutez au moins 4 joueurs pour commencer</Text>
                         </View>
                     }
                 />
@@ -106,7 +219,7 @@ export default function SetupScreen() {
                 {/* Bottom CTA */}
                 <View style={styles.bottomBar}>
                     <Button
-                        title={`Choose Roles (${players.length} players)`}
+                        title={`Choisir les Rôles (${players.length} joueurs)`}
                         onPress={() => router.push('/game/roles')}
                         variant="primary"
                         size="lg"
@@ -115,7 +228,7 @@ export default function SetupScreen() {
                         icon={<Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />}
                     />
                     {!canProceed && (
-                        <Text style={styles.minWarning}>Minimum 4 players required</Text>
+                        <Text style={styles.minWarning}>Minimum 4 joueurs requis</Text>
                     )}
                 </View>
             </KeyboardAvoidingView>
@@ -124,131 +237,92 @@ export default function SetupScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: Colors.background,
-    },
+    container: { flex: 1, backgroundColor: Colors.background },
     flex: { flex: 1 },
     header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: Spacing.lg,
-        paddingVertical: Spacing.md,
-        gap: Spacing.md,
+        flexDirection: 'row', alignItems: 'center',
+        paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, gap: Spacing.md,
     },
     backBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: Colors.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
+        width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.surface,
+        alignItems: 'center', justifyContent: 'center',
     },
-    headerTitle: {
-        fontSize: FontSize.xl,
-        fontWeight: '800',
-        color: Colors.textPrimary,
-    },
-    headerSubtitle: {
-        fontSize: FontSize.sm,
-        color: Colors.textSecondary,
-    },
+    headerTextBlock: { flex: 1 },
+    headerTitle: { fontSize: FontSize.xl, fontWeight: '800', color: Colors.textPrimary },
+    headerSubtitle: { fontSize: FontSize.xs, color: Colors.textMuted, marginTop: 1 },
     countBadge: {
-        marginLeft: 'auto',
-        backgroundColor: Colors.primary + '20',
-        paddingHorizontal: Spacing.md,
-        paddingVertical: Spacing.xs,
-        borderRadius: BorderRadius.full,
+        backgroundColor: Colors.primary + '20', paddingHorizontal: Spacing.md,
+        paddingVertical: Spacing.xs, borderRadius: BorderRadius.full,
     },
-    countText: {
-        color: Colors.primary,
-        fontSize: FontSize.sm,
-        fontWeight: '700',
-    },
+    countText: { color: Colors.primary, fontSize: FontSize.sm, fontWeight: '700' },
     inputRow: {
-        flexDirection: 'row',
-        paddingHorizontal: Spacing.lg,
-        paddingVertical: Spacing.md,
-        gap: Spacing.sm,
+        flexDirection: 'row', paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.md, gap: Spacing.sm,
     },
     inputContainer: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.md,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        paddingHorizontal: Spacing.md,
-        gap: Spacing.sm,
+        flex: 1, flexDirection: 'row', alignItems: 'center',
+        backgroundColor: Colors.surface, borderRadius: BorderRadius.md,
+        borderWidth: 1, borderColor: Colors.border,
+        paddingHorizontal: Spacing.md, gap: Spacing.sm,
     },
-    input: {
-        flex: 1,
-        color: Colors.textPrimary,
-        fontSize: FontSize.md,
-        paddingVertical: Spacing.md,
-    },
+    input: { flex: 1, color: Colors.textPrimary, fontSize: FontSize.md, paddingVertical: Spacing.md },
     addBtn: {
-        width: 52,
-        height: 52,
-        borderRadius: BorderRadius.md,
-        backgroundColor: Colors.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        ...Shadow.sm,
+        width: 52, height: 52, borderRadius: BorderRadius.md, backgroundColor: Colors.primary,
+        alignItems: 'center', justifyContent: 'center', ...Shadow.sm,
     },
-    addBtnDisabled: {
-        opacity: 0.4,
+    addBtnDisabled: { opacity: 0.4 },
+    factionRow: { paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm },
+    configBanner: {
+        flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+        marginHorizontal: Spacing.lg, backgroundColor: Colors.surfaceHighlight,
+        borderRadius: BorderRadius.md, paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md,
+        borderWidth: 1, borderColor: Colors.accent + '30', marginBottom: Spacing.xs,
     },
-    list: {
-        paddingHorizontal: Spacing.lg,
-        paddingBottom: Spacing.lg,
-        gap: Spacing.sm,
+    configBannerText: { flex: 1, color: Colors.accent, fontWeight: '700', fontSize: FontSize.sm },
+    configPanel: {
+        marginHorizontal: Spacing.lg, backgroundColor: Colors.surface,
+        borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.border,
+        padding: Spacing.md, gap: Spacing.md, marginBottom: Spacing.sm,
     },
-    playerRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.sm,
+    configSection: { gap: Spacing.sm },
+    configTitle: { fontSize: FontSize.sm, fontWeight: '800', color: Colors.textPrimary },
+    chargeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+    chargeLabel: { width: 32, fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: '700' },
+    chargeOptions: { flexDirection: 'row', gap: Spacing.xs },
+    chargePill: {
+        width: 36, height: 36, borderRadius: 18,
+        backgroundColor: Colors.surfaceElevated, alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: Colors.border,
     },
-    playerIndex: {
-        width: 24,
-        fontSize: FontSize.sm,
-        color: Colors.textMuted,
-        fontWeight: '700',
-        textAlign: 'center',
+    chargePillActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+    chargeVal: { fontSize: FontSize.sm, fontWeight: '700', color: Colors.textMuted },
+    chargeValActive: { color: '#fff' },
+    spareRow: { gap: Spacing.xs },
+    spareLabel: { fontSize: FontSize.xs, fontWeight: '700', color: Colors.textMuted, textTransform: 'uppercase' },
+    spareScroll: { maxHeight: 40 },
+    sparePill: {
+        paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs,
+        borderRadius: BorderRadius.full, backgroundColor: Colors.surfaceElevated,
+        borderWidth: 1, borderColor: Colors.border, marginRight: Spacing.xs,
     },
-    playerCard: {
-        flex: 1,
-    },
-    removeBtn: {
-        padding: Spacing.xs,
-    },
+    sparePillActive: { backgroundColor: Colors.primary + '30', borderColor: Colors.primary },
+    sparePillText: { fontSize: FontSize.xs, fontWeight: '600', color: Colors.textMuted },
+    sparePillTextActive: { color: Colors.primary },
+    list: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg, gap: Spacing.sm },
+    playerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+    playerIndex: { width: 24, fontSize: FontSize.sm, color: Colors.textMuted, fontWeight: '700', textAlign: 'center' },
+    playerCard: { flex: 1 },
+    removeBtn: { padding: Spacing.xs },
     emptyState: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: Spacing.xxl * 2,
-        gap: Spacing.sm,
+        alignItems: 'center', justifyContent: 'center',
+        paddingVertical: Spacing.xxl * 2, gap: Spacing.sm,
     },
-    emptyTitle: {
-        fontSize: FontSize.xl,
-        fontWeight: '700',
-        color: Colors.textSecondary,
-    },
-    emptyDesc: {
-        fontSize: FontSize.md,
-        color: Colors.textMuted,
-    },
+    emptyTitle: { fontSize: FontSize.xl, fontWeight: '700', color: Colors.textSecondary },
+    emptyDesc: { fontSize: FontSize.md, color: Colors.textMuted },
     bottomBar: {
-        paddingHorizontal: Spacing.lg,
-        paddingVertical: Spacing.lg,
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-        backgroundColor: Colors.background,
-        gap: Spacing.sm,
+        paddingHorizontal: Spacing.lg, paddingVertical: Spacing.lg,
+        borderTopWidth: 1, borderTopColor: Colors.border,
+        backgroundColor: Colors.background, gap: Spacing.sm,
     },
-    minWarning: {
-        textAlign: 'center',
-        fontSize: FontSize.sm,
-        color: Colors.warning,
-    },
+    minWarning: { textAlign: 'center', fontSize: FontSize.sm, color: Colors.warning },
 });

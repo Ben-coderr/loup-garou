@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -10,6 +10,7 @@ import { SELECTABLE_ROLES, ROLE_MAP } from '../../data/roles';
 import { autoBalance } from '../../utils/gameLogic';
 import { Button } from '../../components/ui/Button';
 import { Difficulty } from '../../types';
+import { getRoleImage } from '../../constants/roleImages';
 
 export default function RolesScreen() {
     const router = useRouter();
@@ -72,9 +73,12 @@ export default function RolesScreen() {
 
         return (
             <View style={[styles.roleRow, count > 0 && { borderColor: factionColor + '50' }]}>
-                <View style={[styles.roleIcon, { backgroundColor: factionColor + '20' }]}>
-                    <Ionicons name={item.icon as any} size={20} color={factionColor} />
-                </View>
+                {/* Role image 64×64 */}
+                <Image
+                    source={getRoleImage(item.id, item.faction === 'werewolf' ? 'wolf' : 'village')}
+                    style={styles.roleImage}
+                    resizeMode="cover"
+                />
                 <View style={styles.roleInfo}>
                     <Text style={styles.roleName}>{item.name}</Text>
                     <Text style={[styles.roleFaction, { color: factionColor }]}>
@@ -259,12 +263,11 @@ const styles = StyleSheet.create({
         padding: Spacing.md,
         gap: Spacing.md,
     },
-    roleIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
+    roleImage: {
+        width: 64,
+        height: 64,
+        borderRadius: 8,
+        overflow: 'hidden',
     },
     roleInfo: {
         flex: 1,
