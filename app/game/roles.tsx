@@ -1,0 +1,312 @@
+import React, { useState, useMemo } from 'react';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
+import { useGameStore } from '../../store/gameStore';
+import { SELECTABLE_ROLES, ROLE_MAP } from '../../data/roles';
+import { autoBalance } from '../../utils/gameLogic';
+import { Button } from '../../components/ui/Button';
+import { Difficulty } from '../../types';
+
+export default function RolesScreen() {
+    const router = useRouter();
+    const { players, selectedRoles, setSelectedRoles, setDifficulty, difficulty } = useGameStore();
+    const [localRoles, setLocalRoles] = useState<string[]>(selectedRoles);
+    const [currentDifficulty, setCurrentDifficulty] = useState<Difficulty>(difficulty);
+
+    const totalSelected = localRoles.length;
+    const playerCount = players.length;
+    const isBalanced = totalSelected === playerCount;
+
+    const handleAutoBalance = (diff: Difficulty) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        setCurrentDifficulty(diff);
+        const allocations = autoBalance(playerCount, diff);
+        const roles: string[] = [];
+        allocations.forEach(a => {
+            for (let i = 0; i < a.count; i++) roles.push(a.roleId);
+        });
+        setLocalRoles(roles);
+    };
+
+    const addRole = (roleId: string) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        setLocalRoles(prev => [...prev, roleId]);
+    };
+
+    const removeRole = (roleId: string) => {
+        const idx = localRoles.lastIndexOf(roleId);
+        if (idx >= 0) {
+            setLocalRoles(prev => {
+                const next = [...prev];
+                next.splice(idx, 1);
+                return next;
+            });
+        }
+    };
+
+    const roleCount = useMemo(() => {
+        const counts: Record<string, number> = {};
+        localRoles.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+        return counts;
+    }, [localRoles]);
+
+    const handleProceed = () => {
+        setSelectedRoles(localRoles);
+        setDifficulty(currentDifficulty);
+        router.push('/game/assign');
+    };
+
+    const difficulties: { key: Difficulty; label: string; icon: string }[] = [
+        { key: 'beginner', label: 'Beginner', icon: 'leaf' },
+        { key: 'standard', label: 'Standard', icon: 'flash' },
+        { key: 'expert', label: 'Expert', icon: 'skull' },
+    ];
+
+    const renderRole = ({ item }: { item: typeof SELECTABLE_ROLES[0] }) => {
+        const count = roleCount[item.id] || 0;
+        const factionColor = item.faction === 'werewolf' ? Colors.werewolf : item.faction === 'solo' ? Colors.accent : Colors.villager;
+
+        return (
+            <View style={[styles.roleRow, count > 0 && { borderColor: factionColor + '50' }]}>
+                <View style={[styles.roleIcon, { backgroundColor: factionColor + '20' }]}>
+                    <Ionicons name={item.icon as any} size={20} color={factionColor} />
+                </View>
+                <View style={styles.roleInfo}>
+                    <Text style={styles.roleName}>{item.name}</Text>
+                    <Text style={[styles.roleFaction, { color: factionColor }]}>
+                        {item.faction.charAt(0).toUpperCase() + item.faction.slice(1)}
+                    </Text>
+                </View>
+                <View style={styles.roleControls}>
+                    <TouchableOpacity
+                        onPress={() => removeRole(item.id)}
+                        disabled={count === 0}
+                        style={[styles.controlBtn, count === 0 && { opacity: 0.3 }]}
+                    >
+                        <Ionicons name="remove-circle" size={28} color={Colors.textSecondary} />
+                    </TouchableOpacity>
+                    <Text style={[styles.roleCount, count > 0 && { color: factionColor }]}>{count}</Text>
+                    <TouchableOpacity
+                        onPress={() => addRole(item.id)}
+                        disabled={count >= item.maxCount}
+                        style={[styles.controlBtn, count >= item.maxCount && { opacity: 0.3 }]}
+                    >
+                        <Ionicons name="add-circle" size={28} color={Colors.primary} />
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            {/* Header */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+                </TouchableOpacity>
+                <View>
+                    <Text style={styles.headerTitle}>Select Roles</Text>
+                    <Text style={styles.headerSubtitle}>{totalSelected}/{playerCount} roles assigned</Text>
+                </View>
+                <View style={[styles.countBadge, isBalanced && styles.countBadgeOk]}>
+                    <Text style={[styles.countText, isBalanced && styles.countTextOk]}>
+                        {isBalanced ? '✓' : `${totalSelected}/${playerCount}`}
+                    </Text>
+                </View>
+            </View>
+
+            {/* Auto-Balance Presets */}
+            <View style={styles.presetsRow}>
+                {difficulties.map(d => (
+                    <TouchableOpacity
+                        key={d.key}
+                        style={[styles.presetBtn, currentDifficulty === d.key && styles.presetBtnActive]}
+                        onPress={() => handleAutoBalance(d.key)}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name={d.icon as any} size={16} color={currentDifficulty === d.key ? Colors.textPrimary : Colors.textMuted} />
+                        <Text style={[styles.presetLabel, currentDifficulty === d.key && styles.presetLabelActive]}>{d.label}</Text>
+                    </TouchableOpacity>
+                ))}
+            </View>
+
+            {/* Role List */}
+            <FlatList
+                data={SELECTABLE_ROLES}
+                keyExtractor={item => item.id}
+                renderItem={renderRole}
+                contentContainerStyle={styles.list}
+                showsVerticalScrollIndicator={false}
+            />
+
+            {/* Bottom CTA */}
+            <View style={styles.bottomBar}>
+                {!isBalanced && (
+                    <Text style={styles.warningText}>
+                        {totalSelected < playerCount
+                            ? `Need ${playerCount - totalSelected} more role${playerCount - totalSelected > 1 ? 's' : ''}`
+                            : `${totalSelected - playerCount} too many roles`}
+                    </Text>
+                )}
+                <Button
+                    title="Assign Roles"
+                    onPress={handleProceed}
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    disabled={!isBalanced}
+                    icon={<Ionicons name="shuffle" size={20} color={Colors.textPrimary} />}
+                />
+            </View>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: Colors.background,
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.md,
+        gap: Spacing.md,
+    },
+    backBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: Colors.surface,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    headerTitle: {
+        fontSize: FontSize.xl,
+        fontWeight: '800',
+        color: Colors.textPrimary,
+    },
+    headerSubtitle: {
+        fontSize: FontSize.sm,
+        color: Colors.textSecondary,
+    },
+    countBadge: {
+        marginLeft: 'auto',
+        backgroundColor: Colors.warning + '20',
+        paddingHorizontal: Spacing.md,
+        paddingVertical: Spacing.xs,
+        borderRadius: BorderRadius.full,
+    },
+    countBadgeOk: {
+        backgroundColor: Colors.alive + '20',
+    },
+    countText: {
+        color: Colors.warning,
+        fontSize: FontSize.sm,
+        fontWeight: '700',
+    },
+    countTextOk: {
+        color: Colors.alive,
+    },
+    presetsRow: {
+        flexDirection: 'row',
+        paddingHorizontal: Spacing.lg,
+        paddingBottom: Spacing.md,
+        gap: Spacing.sm,
+    },
+    presetBtn: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: Spacing.xs,
+        paddingVertical: Spacing.sm,
+        borderRadius: BorderRadius.md,
+        backgroundColor: Colors.surface,
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    presetBtnActive: {
+        backgroundColor: Colors.primary,
+        borderColor: Colors.primary,
+    },
+    presetLabel: {
+        fontSize: FontSize.sm,
+        fontWeight: '600',
+        color: Colors.textMuted,
+    },
+    presetLabelActive: {
+        color: Colors.textPrimary,
+    },
+    list: {
+        paddingHorizontal: Spacing.lg,
+        paddingBottom: Spacing.lg,
+        gap: Spacing.sm,
+    },
+    roleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: Colors.surface,
+        borderRadius: BorderRadius.md,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        padding: Spacing.md,
+        gap: Spacing.md,
+    },
+    roleIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    roleInfo: {
+        flex: 1,
+    },
+    roleName: {
+        fontSize: FontSize.md,
+        fontWeight: '700',
+        color: Colors.textPrimary,
+    },
+    roleFaction: {
+        fontSize: FontSize.xs,
+        fontWeight: '600',
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+    },
+    roleControls: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.xs,
+    },
+    controlBtn: {
+        padding: 2,
+    },
+    roleCount: {
+        width: 24,
+        textAlign: 'center',
+        fontSize: FontSize.lg,
+        fontWeight: '900',
+        color: Colors.textMuted,
+    },
+    bottomBar: {
+        paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.lg,
+        borderTopWidth: 1,
+        borderTopColor: Colors.border,
+        backgroundColor: Colors.background,
+        gap: Spacing.sm,
+    },
+    warningText: {
+        textAlign: 'center',
+        fontSize: FontSize.sm,
+        color: Colors.warning,
+        fontWeight: '600',
+    },
+});
