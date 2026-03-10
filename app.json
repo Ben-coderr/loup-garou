@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Loup Garou Leader",
+    "slug": "loup-garou-leader",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "scheme": "loup-garou",
+    "plugins": [
+      "expo-router",
+      "expo-sqlite"
+    ],
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1025"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.loupgarou.leader"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#1a1025"
+      },
+      "package": "com.loupgarou.leader"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    }
+  }
+}
