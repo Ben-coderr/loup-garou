@@ -67,3 +67,14 @@ export function processNightActions(actions: NightAction[], players: Player[]): 
         privateLines,
     };
 }
+
+export function checkVictory(players: Player[]): Faction | null {
+    const alivePlayers = players.filter(p => p.isAlive);
+    const villageCount = alivePlayers.filter(p => ROLES[p.roleId].faction === 'VILLAGE').length;
+    const wolfCount = alivePlayers.filter(p => ROLES[p.roleId].faction === 'WEREWOLVES').length;
+
+    if (wolfCount === 0) return 'VILLAGE';
+    if (wolfCount >= villageCount) return 'WEREWOLVES';
+
+    return null;
+}
