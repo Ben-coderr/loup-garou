@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontSize, Spacing, BorderRadius } from '../../constants/theme';
 import { ROLES } from '../../data/roles';
 import { Role } from '../../types';
 import { Card } from '../../components/ui/Card';
+import { getRoleImage } from '../../constants/roleImages';
 
 export default function RulesScreen() {
     const [search, setSearch] = useState('');
@@ -48,6 +49,9 @@ export default function RulesScreen() {
                     {isExpanded && (
                         <View style={styles.expandedContent}>
                             <View style={styles.divider} />
+                            <View style={styles.imageContainer}>
+                                <Image source={getRoleImage(item.id, item.faction === 'werewolf' ? 'wolf' : 'village')} style={styles.fullRoleImage} />
+                            </View>
                             <Text style={styles.description}>{item.description}</Text>
                             {item.nightOrder > 0 && (
                                 <View style={styles.actionBadge}>
@@ -222,6 +226,15 @@ const styles = StyleSheet.create({
     divider: {
         height: 1,
         backgroundColor: Colors.divider,
+    },
+    imageContainer: {
+        alignItems: 'center',
+        marginVertical: Spacing.sm,
+    },
+    fullRoleImage: {
+        width: 140,
+        height: 140,
+        borderRadius: BorderRadius.md,
     },
     description: {
         fontSize: FontSize.md,
