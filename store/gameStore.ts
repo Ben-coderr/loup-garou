@@ -46,6 +46,16 @@ export const useGameStore = create<GameState>((set) => ({
         ),
     })),
 
+    recordAction: (action) => set((state) => ({
+        history: [...state.history, action]
+    })),
+
+    updatePlayerStatus: (playerId, updates) => set((state) => ({
+        players: state.players.map((p) =>
+            p.id === playerId ? { ...p, ...updates } : p
+        )
+    })),
+
     setPhase: (phase) => set({ currentPhase: phase }),
 
     nextRound: () => set((state) => ({ currentRound: state.currentRound + 1 })),

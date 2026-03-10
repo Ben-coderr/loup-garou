@@ -51,19 +51,9 @@ export default function NightScreen() {
                 </View>
 
                 <View style={styles.actionArea}>
-                    {/* Action panels will go here based on currentRoleId */}
-                    <Text style={styles.instruction}>Record their night action</Text>
-
-                    <FlatList
-                        data={players.filter(p => p.isAlive)}
-                        keyExtractor={(item) => item.id}
-                        renderItem={({ item }) => (
-                            <TouchableOpacity style={styles.playerCard}>
-                                <Text style={styles.playerName}>{item.name}</Text>
-                                <Ionicons name="radio-button-off" size={24} color={COLORS.secondary} />
-                            </TouchableOpacity>
-                        )}
-                        scrollEnabled={false}
+                    <RoleActionPanel
+                        roleId={currentRoleId}
+                        onActionComplete={handleNext}
                     />
                 </View>
             </ScrollView>
