@@ -14,6 +14,7 @@ import { useNightQueue } from '../../hooks/useNightQueue';
 import { ROLES } from '../../constants/roles';
 import { COLORS, SPACING, FONT_SIZE } from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
+import RoleActionPanel from '../../components/game/RoleActionPanel';
 
 export default function NightScreen() {
     const { players, currentRound, setPhase } = useGameStore();

@@ -6,6 +6,8 @@ interface GameState extends GameSession {
     addPlayer: (name: string) => void;
     removePlayer: (id: string) => void;
     assignRole: (playerId: string, roleId: RoleId) => void;
+    recordAction: (action: NightAction) => void;
+    updatePlayerStatus: (playerId: string, updates: Partial<Player>) => void;
     setPhase: (phase: GameSession['currentPhase']) => void;
     nextRound: () => void;
     resetGame: () => void;
@@ -46,11 +48,11 @@ export const useGameStore = create<GameState>((set) => ({
         ),
     })),
 
-    recordAction: (action) => set((state) => ({
+    recordAction: (action: NightAction) => set((state) => ({
         history: [...state.history, action]
     })),
 
-    updatePlayerStatus: (playerId, updates) => set((state) => ({
+    updatePlayerStatus: (playerId: string, updates: Partial<Player>) => set((state) => ({
         players: state.players.map((p) =>
             p.id === playerId ? { ...p, ...updates } : p
         )
