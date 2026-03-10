@@ -58,7 +58,14 @@ export default function RolesScreen() {
     const handleProceed = () => {
         setSelectedRoles(localRoles);
         setDifficulty(currentDifficulty);
-        router.push('/game/assign');
+        const state = useGameStore.getState();
+        if (state.gameMode === 'physical') {
+            state.assignRoles();
+            state.startGame();
+            router.push('/game/night');
+        } else {
+            router.push('/game/assign');
+        }
     };
 
     const difficulties: { key: Difficulty; label: string; icon: string }[] = [

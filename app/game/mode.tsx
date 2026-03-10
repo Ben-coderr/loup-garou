@@ -11,7 +11,6 @@ import { GameMode } from '../../types';
 const MODES: {
     key: GameMode;
     icon: string;
-    emoji: string;
     title: string;
     subtitle: string;
     description: string;
@@ -20,7 +19,6 @@ const MODES: {
     {
         key: 'physical',
         icon: 'card',
-        emoji: '🃏',
         title: 'Cartes Physiques',
         subtitle: 'Tournoi classique',
         description: "Utilisez les vraies cartes Loup-Garou. L'app gère la nuit, les votes et l'historique — les joueurs tiennent leurs cartes.",
@@ -29,7 +27,6 @@ const MODES: {
     {
         key: 'digital',
         icon: 'phone-portrait',
-        emoji: '📱',
         title: 'Tout Numérique',
         subtitle: 'Mode complet',
         description: "L'app gère tout — attribution des rôles, file de nuit, votes, scores. Parfait sans cartes physiques.",
@@ -98,7 +95,7 @@ export default function GameModeScreen() {
                                 </View>
 
                                 <View style={[styles.modeIcon, { backgroundColor: m.color + '20' }]}>
-                                    <Text style={styles.modeEmoji}>{m.emoji}</Text>
+                                    <Ionicons name={m.icon as any} size={28} color={m.color} />
                                 </View>
 
                                 <View style={styles.modeText}>
@@ -186,7 +183,6 @@ const styles = StyleSheet.create({
         width: 56, height: 56, borderRadius: BorderRadius.lg,
         alignItems: 'center', justifyContent: 'center',
     },
-    modeEmoji: { fontSize: 28 },
     modeText: { flex: 1, gap: 3 },
     modeTitle: {
         fontSize: FontSize.lg, fontWeight: '800', color: Colors.textPrimary,

@@ -91,10 +91,11 @@ export default function AssignScreen() {
                         All {players.length} players have seen their roles.{'\n'}The night falls on the village...
                     </Text>
                     <Button
-                        title="🌙 Start Night 1"
+                        title="Start Night 1"
                         onPress={handleStartGame}
                         variant="primary"
                         size="lg"
+                        icon={<Ionicons name="moon" size={20} color={Colors.textPrimary} />}
                     />
                 </View>
             </SafeAreaView>
@@ -125,10 +126,11 @@ export default function AssignScreen() {
                             Only {currentPlayer?.name} should see the next screen.
                         </Text>
                         <Button
-                            title="👁️  Peek at Role"
+                            title="Peek at Role"
                             onPress={handlePeek}
                             variant="primary"
                             size="lg"
+                            icon={<Ionicons name="eye" size={20} color={Colors.textPrimary} />}
                         />
                     </>
                 ) : (

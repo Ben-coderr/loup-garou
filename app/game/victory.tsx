@@ -138,7 +138,7 @@ export default function VictoryScreen() {
             {/* Bottom Actions */}
             <Animated.View style={[styles.bottomBar, { opacity: fadeAnim }]}>
                 <Button
-                    title="🔄 Replay (Same Players)"
+                    title="Replay (Same Players)"
                     onPress={() => {
                         newGameSamePlayers();
                         router.replace('/game/roles');
@@ -146,6 +146,7 @@ export default function VictoryScreen() {
                     variant="primary"
                     size="lg"
                     fullWidth
+                    icon={<Ionicons name="refresh" size={20} color={Colors.textPrimary} />}
                 />
                 <Button
                     title="New Game"

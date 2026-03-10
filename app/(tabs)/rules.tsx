@@ -76,7 +76,7 @@ export default function RulesScreen() {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>📚 Rules & Roles</Text>
+                <Text style={styles.headerTitle}>Rules & Roles</Text>
                 <Text style={styles.headerSubtitle}>{ROLES.length} roles available</Text>
             </View>
 

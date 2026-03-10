@@ -107,11 +107,11 @@ export function PlayerCard({
 
             {/* v3.0: Badges Row */}
             <View style={styles.badgesRow}>
-                {player.isProtected && <Text style={styles.badgeEmoji}>🛡</Text>}
-                {player.isInfected && <Text style={styles.badgeEmoji}>🖤</Text>}
-                {player.ravenMark && <Text style={styles.badgeEmoji}>🪶</Text>}
-                {player.isCharmed && <Text style={styles.badgeEmoji}>🎵</Text>}
-                {player.canVote === false && <Text style={styles.badgeEmoji}>⛔</Text>}
+                {player.isProtected && <Ionicons name="shield-checkmark" size={12} color={Colors.alive} />}
+                {player.isInfected && <Ionicons name="bug" size={12} color={Colors.werewolf} />}
+                {player.ravenMark && <Ionicons name="flash" size={12} color={Colors.warning} />}
+                {player.isCharmed && <Ionicons name="musical-notes" size={12} color={Colors.lover} />}
+                {player.canVote === false && <Ionicons name="ban" size={12} color={Colors.deadRed} />}
             </View>
 
             {/* Dead overlay */}
@@ -213,9 +213,6 @@ const styles = StyleSheet.create({
         gap: 2,
         marginTop: 4,
         paddingHorizontal: 2,
-    },
-    badgeEmoji: {
-        fontSize: 10,
     },
     roleOverlay: {
         ...StyleSheet.absoluteFillObject,

@@ -114,12 +114,12 @@ export default function DashboardScreen() {
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Légende des Statuts</Text>
                     <View style={styles.legendGrid}>
-                        <Text style={styles.legendItem}>🛡 Protégé</Text>
-                        <Text style={styles.legendItem}>🖤 Infecté</Text>
-                        <Text style={styles.legendItem}>🪶 Corbeau</Text>
-                        <Text style={styles.legendItem}>🎵 Envoûté</Text>
-                        <Text style={styles.legendItem}>⛔ Pas de vote</Text>
-                        <Text style={styles.legendItem}>⭐ Maire</Text>
+                        <View style={styles.legendRow}><Ionicons name="shield-checkmark" size={14} color={Colors.alive} /><Text style={styles.legendItem}>Protégé</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="bug" size={14} color={Colors.werewolf} /><Text style={styles.legendItem}>Infecté</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="flash" size={14} color={Colors.warning} /><Text style={styles.legendItem}>Corbeau</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="musical-notes" size={14} color={Colors.lover} /><Text style={styles.legendItem}>Envoûté</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="ban" size={14} color={Colors.deadRed} /><Text style={styles.legendItem}>Pas de vote</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="star" size={14} color={Colors.mayor} /><Text style={styles.legendItem}>Maire</Text></View>
                     </View>
                 </View>
 
@@ -269,11 +269,16 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.border,
     },
+    legendRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.xs,
+        width: '45%',
+    },
     legendItem: {
         fontSize: FontSize.sm,
         color: Colors.textSecondary,
         fontWeight: '500',
-        width: '45%',
     },
     actionsRow: {
         flexDirection: 'row',

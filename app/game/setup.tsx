@@ -25,11 +25,19 @@ export default function SetupScreen() {
     const [showConfig, setShowConfig] = useState(false);
 
     const handleAddPlayer = () => {
-        const name = nameInput.trim();
-        if (name && players.length < 40) {
-            addPlayer(name);
-            setNameInput('');
+        const input = nameInput.trim();
+        if (!input) return;
+
+        const num = parseInt(input, 10);
+        if (!isNaN(num) && num > 0 && num <= 40) {
+            const startIdx = players.length;
+            for (let i = 0; i < Math.min(num, 40 - startIdx); i++) {
+                addPlayer(`Joueur ${startIdx + i + 1}`);
+            }
+        } else if (players.length < 40) {
+            addPlayer(input);
         }
+        setNameInput('');
     };
 
     const canProceed = players.length >= 4;
@@ -58,7 +66,7 @@ export default function SetupScreen() {
                 <View style={styles.headerTextBlock}>
                     <Text style={styles.headerTitle}>Roster des Joueurs</Text>
                     <Text style={styles.headerSubtitle}>
-                        {gameMode === 'physical' ? '🃏 Cartes Physiques' : '📱 Tout Numérique'} · {players.length} joueur{players.length !== 1 ? 's' : ''}
+                        {gameMode === 'physical' ? 'Cartes Physiques' : 'Tout Numérique'} · {players.length} joueur{players.length !== 1 ? 's' : ''}
                     </Text>
                 </View>
                 <View style={styles.countBadge}>
@@ -73,7 +81,7 @@ export default function SetupScreen() {
                         <Ionicons name="person-add" size={20} color={Colors.textMuted} />
                         <TextInput
                             style={styles.input}
-                            placeholder="Nom du joueur..."
+                            placeholder="Nom / Nombre pour générer auto..."
                             placeholderTextColor={Colors.textMuted}
                             value={nameInput}
                             onChangeText={setNameInput}
@@ -131,6 +139,7 @@ export default function SetupScreen() {
                                                 key={n}
                                                 style={[styles.chargePill, witchPotions.healCharges === n && styles.chargePillActive]}
                                                 onPress={() => setWitchCharges(n, witchPotions.poisonCharges)}
+                                                activeOpacity={0.7}
                                             >
                                                 <Text style={[styles.chargeVal, witchPotions.healCharges === n && styles.chargeValActive]}>{n}</Text>
                                             </TouchableOpacity>
@@ -145,6 +154,7 @@ export default function SetupScreen() {
                                                 key={n}
                                                 style={[styles.chargePill, witchPotions.poisonCharges === n && styles.chargePillActive]}
                                                 onPress={() => setWitchCharges(witchPotions.healCharges, n)}
+                                                activeOpacity={0.7}
                                             >
                                                 <Text style={[styles.chargeVal, witchPotions.poisonCharges === n && styles.chargeValActive]}>{n}</Text>
                                             </TouchableOpacity>
@@ -170,6 +180,7 @@ export default function SetupScreen() {
                                                     key={r.id}
                                                     style={[styles.sparePill, slot.val === r.id && styles.sparePillActive]}
                                                     onPress={() => slot.set(r.id)}
+                                                    activeOpacity={0.7}
                                                 >
                                                     <Text style={[styles.sparePillText, slot.val === r.id && styles.sparePillTextActive]}>
                                                         {r.name}
