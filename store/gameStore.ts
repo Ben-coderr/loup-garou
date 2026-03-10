@@ -10,6 +10,8 @@ import {
     WitchPotions,
     Difficulty,
     Faction,
+    GameMode,
+    GameEventType,
 } from '../types';
 import {
     autoBalance,
@@ -22,6 +24,27 @@ import {
 import { ROLE_MAP } from '../data/roles';
 
 // ──────────────────────────────────────
+// Default player factory
+// ──────────────────────────────────────
+
+function makePlayer(name: string): Player {
+    return {
+        id: generateId(),
+        name,
+        isAlive: true,
+        isLover: false,
+        isMayor: false,
+        isProtected: false,
+        isInfected: false,
+        isCharmed: false,
+        ravenMark: false,
+        canVote: true,
+        elderLives: 2,
+        elderPowerLost: false,
+    };
+}
+
+// ──────────────────────────────────────
 // Initial state
 // ──────────────────────────────────────
 
@@ -31,21 +54,30 @@ const initialState: GameState = {
     endedAt: undefined,
     playerCount: 0,
     difficulty: 'standard',
+    gameMode: 'physical',
     players: [],
     selectedRoles: [],
     assignedRoles: {},
     currentPhase: 'setup',
     currentRound: 0,
     nightActionIndex: 0,
-    witchPotions: { healUsed: false, poisonUsed: false },
+    witchPotions: { healUsed: false, poisonUsed: false, healCharges: 1, poisonCharges: 1 },
     lovers: null,
     mayorId: null,
     werewolfVictimId: null,
+    voleurSpareCards: [],
+    salvageurLastProtected: null,
+    grandMechantLoupEnabled: true,
+    charmedPlayers: [],
+    borisDesignatedVoters: null,
+    whiteWolfActedThisRound: false,
+    secondKillTargetId: null,
     nightActions: [],
     voteRecords: [],
     events: [],
     undoStack: [],
     winningFaction: null,
+    winnerRoleId: null,
 };
 
 // ──────────────────────────────────────
@@ -59,9 +91,13 @@ interface GameActions {
     reorderPlayers: (players: Player[]) => void;
     setDifficulty: (d: Difficulty) => void;
     setSelectedRoles: (roleIds: string[]) => void;
+    setGameMode: (mode: GameMode) => void;
+    setWitchCharges: (heal: number, poison: number) => void;
+    setVoleurSpareCards: (roles: string[]) => void;
 
     // Role assignment
     assignRoles: () => void;
+    swapPlayerRole: (playerId: string, newRoleId: string) => void; // Voleur Night 1
 
     // Phase management
     startGame: () => void;
@@ -78,10 +114,27 @@ interface GameActions {
     useWitchPoison: (targetId: string) => void;
     setLovers: (p1: string, p2: string) => void;
 
+    // v3.0 Night mechanics
+    protectPlayer: (playerId: string) => void;
+    infectPlayer: (playerId: string) => void;          // Loup Noir
+    charmPlayer: (playerId: string) => void;            // Joueur de Flûte
+    markWithRaven: (playerId: string) => void;          // Corbeau
+    setSecondKillTarget: (playerId: string | null) => void; // Grand Méchant Loup
+    triggerWhiteWolfKill: (playerId: string) => void;   // Loup Blanc solo kill
+    clearNightStatuses: () => void;                     // Clear isProtected, etc. at dawn
+
     // Day / Vote
     recordVote: (candidateId: string, voterIds: string[]) => void;
     eliminatePlayer: (playerId: string, phase: 'night' | 'day', revealRole: boolean) => void;
     setMayor: (playerId: string) => void;
+
+    // v3.0 Vote mechanics
+    disableVote: (playerId: string) => void;            // Idiot du Village survival
+    triggerBoucEmissaire: (tiedCandidateIds: string[]) => void;
+    hitElder: (playerId: string) => void;               // Wolf attack on Ancien
+    loseElderPower: () => void;                         // Ancien village-voted dead
+    disableGrandMechantLoup: () => void;                // Auto-disable when a wolf dies
+    clearRavenMark: () => void;                         // After each vote
 
     // Game flow
     undo: () => void;
@@ -108,6 +161,9 @@ function takeSnapshot(state: GameState): GameSnapshot {
         witchPotions: { ...state.witchPotions },
         lovers: state.lovers ? [...state.lovers] : null,
         mayorId: state.mayorId,
+        charmedPlayers: [...state.charmedPlayers],
+        grandMechantLoupEnabled: state.grandMechantLoupEnabled,
+        salvageurLastProtected: state.salvageurLastProtected,
     };
 }
 
@@ -121,13 +177,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // ─── SETUP ───
 
     addPlayer: (name: string) => {
-        const player: Player = {
-            id: generateId(),
-            name,
-            isAlive: true,
-            isLover: false,
-            isMayor: false,
-        };
+        const player = makePlayer(name);
         set(s => ({
             players: [...s.players, player],
             playerCount: s.players.length + 1,
@@ -153,20 +203,47 @@ export const useGameStore = create<GameStore>((set, get) => ({
         set({ selectedRoles: roleIds });
     },
 
+    setGameMode: (mode: GameMode) => {
+        set({ gameMode: mode });
+    },
+
+    setWitchCharges: (heal: number, poison: number) => {
+        set(s => ({
+            witchPotions: { ...s.witchPotions, healCharges: heal, poisonCharges: poison },
+        }));
+    },
+
+    setVoleurSpareCards: (roles: string[]) => {
+        set({ voleurSpareCards: roles });
+    },
+
     // ─── ROLE ASSIGNMENT ───
 
     assignRoles: () => {
         const { players, selectedRoles } = get();
-
-        // Build allocations from selectedRoles
         const countMap: Record<string, number> = {};
-        selectedRoles.forEach(id => {
-            countMap[id] = (countMap[id] || 0) + 1;
-        });
+        selectedRoles.forEach(id => { countMap[id] = (countMap[id] || 0) + 1; });
         const allocations = Object.entries(countMap).map(([roleId, count]) => ({ roleId, count }));
-
         const assignments = assignRolesToPlayers(players, allocations);
         set({ assignedRoles: assignments });
+    },
+
+    swapPlayerRole: (playerId: string, newRoleId: string) => {
+        const { assignedRoles, currentRound } = get();
+        if (currentRound !== 1) return; // Voleur only Night 1
+        const oldRoleId = assignedRoles[playerId];
+        set(s => ({
+            assignedRoles: { ...s.assignedRoles, [playerId]: newRoleId },
+        }));
+        get().addEvent({
+            round: currentRound,
+            phase: 'night',
+            type: 'thief_swap',
+            description: `Voleur swapped their card.`,
+            playerId,
+            roleId: newRoleId,
+            isPublic: false,
+        });
     },
 
     // ─── PHASE MANAGEMENT ───
@@ -183,12 +260,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     startNight: () => {
         const state = get();
+        // Clear per-night statuses
         set({
             currentPhase: 'night',
             currentRound: state.currentRound + (state.currentPhase === 'day' || state.currentPhase === 'vote' ? 1 : 0),
             nightActionIndex: 0,
             werewolfVictimId: null,
+            secondKillTargetId: null,
+            whiteWolfActedThisRound: false,
         });
+        // Clear nightly protection flags
+        get().clearNightStatuses();
     },
 
     startDay: () => {
@@ -197,7 +279,28 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (state.werewolfVictimId) {
             const victim = state.players.find(p => p.id === state.werewolfVictimId);
             if (victim) {
-                get().eliminatePlayer(state.werewolfVictimId, 'night', false);
+                const roleId = state.assignedRoles[state.werewolfVictimId];
+                // Check if Ancien and has lives remaining
+                if (roleId === 'elder' || roleId === 'ancien') {
+                    get().hitElder(state.werewolfVictimId);
+                } else {
+                    get().eliminatePlayer(state.werewolfVictimId, 'night', false);
+                }
+            }
+        }
+        // Apply Grand Méchant Loup second kill
+        if (state.secondKillTargetId) {
+            const victim2 = state.players.find(p => p.id === state.secondKillTargetId && p.isAlive);
+            if (victim2) {
+                get().eliminatePlayer(state.secondKillTargetId, 'night', false);
+                get().addEvent({
+                    round: state.currentRound,
+                    phase: 'night',
+                    type: 'second_kill',
+                    description: `Grand Méchant Loup claims a second victim: ${victim2.name}.`,
+                    playerId: state.secondKillTargetId,
+                    isPublic: true,
+                });
             }
         }
         set({ currentPhase: 'day' });
@@ -210,13 +313,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // ─── NIGHT ACTIONS ───
 
     getNightQueue: () => {
-        const { selectedRoles, currentRound, players, assignedRoles } = get();
-        // Only include roles of alive players
+        const { selectedRoles, currentRound, players, assignedRoles, grandMechantLoupEnabled } = get();
         const aliveRoleIds = players
             .filter(p => p.isAlive)
             .map(p => assignedRoles[p.id])
             .filter(Boolean);
-        return generateNightOrder(aliveRoleIds, currentRound);
+        return generateNightOrder(aliveRoleIds, currentRound, grandMechantLoupEnabled);
     },
 
     advanceNightAction: () => {
@@ -230,9 +332,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
             targetPlayerId: targetId,
             result,
         };
-        set(s => ({
-            nightActions: [...s.nightActions, action],
-        }));
+        set(s => ({ nightActions: [...s.nightActions, action] }));
     },
 
     setWerewolfVictim: (playerId: string | null) => {
@@ -241,14 +341,22 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     useWitchHeal: () => {
         set(s => ({
-            witchPotions: { ...s.witchPotions, healUsed: true },
-            werewolfVictimId: null, // heal cancels the kill
+            witchPotions: {
+                ...s.witchPotions,
+                healUsed: true,
+                healCharges: Math.max(0, s.witchPotions.healCharges - 1),
+            },
+            werewolfVictimId: null,
         }));
     },
 
     useWitchPoison: (targetId: string) => {
         set(s => ({
-            witchPotions: { ...s.witchPotions, poisonUsed: true },
+            witchPotions: {
+                ...s.witchPotions,
+                poisonUsed: true,
+                poisonCharges: Math.max(0, s.witchPotions.poisonCharges - 1),
+            },
         }));
         get().eliminatePlayer(targetId, 'night', false);
     },
@@ -262,14 +370,116 @@ export const useGameStore = create<GameStore>((set, get) => ({
         }));
     },
 
+    // ─── v3.0 NIGHT MECHANICS ───
+
+    protectPlayer: (playerId: string) => {
+        set(s => ({
+            salvageurLastProtected: playerId,
+            players: s.players.map(p =>
+                p.id === playerId ? { ...p, isProtected: true } : p
+            ),
+        }));
+        const player = get().players.find(p => p.id === playerId);
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'night',
+            type: 'protection',
+            description: `Salvateur protects ${player?.name}.`,
+            playerId,
+            isPublic: false,
+        });
+    },
+
+    infectPlayer: (playerId: string) => {
+        set(s => ({
+            players: s.players.map(p =>
+                p.id === playerId ? { ...p, isInfected: true } : p
+            ),
+            // Infected player is saved (not killed tonight)
+            werewolfVictimId: null,
+        }));
+        const player = get().players.find(p => p.id === playerId);
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'night',
+            type: 'infection',
+            description: `Loup Noir infects ${player?.name}. They secretly join the werewolf faction.`,
+            playerId,
+            isPublic: false,
+        });
+    },
+
+    charmPlayer: (playerId: string) => {
+        set(s => ({
+            charmedPlayers: s.charmedPlayers.includes(playerId)
+                ? s.charmedPlayers
+                : [...s.charmedPlayers, playerId],
+            players: s.players.map(p =>
+                p.id === playerId ? { ...p, isCharmed: true } : p
+            ),
+        }));
+        const player = get().players.find(p => p.id === playerId);
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'night',
+            type: 'charm',
+            description: `Joueur de Flûte charms ${player?.name}.`,
+            playerId,
+            isPublic: false,
+        });
+    },
+
+    markWithRaven: (playerId: string) => {
+        set(s => ({
+            players: s.players.map(p =>
+                p.id === playerId ? { ...p, ravenMark: true } : p
+            ),
+        }));
+        const player = get().players.find(p => p.id === playerId);
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'night',
+            type: 'raven_mark',
+            description: `Corbeau marks ${player?.name} (+2 votes tomorrow).`,
+            playerId,
+            isPublic: false,
+        });
+    },
+
+    setSecondKillTarget: (playerId: string | null) => {
+        set({ secondKillTargetId: playerId });
+    },
+
+    triggerWhiteWolfKill: (playerId: string) => {
+        const state = get();
+        const player = state.players.find(p => p.id === playerId);
+        get().eliminatePlayer(playerId, 'night', false);
+        get().addEvent({
+            round: state.currentRound,
+            phase: 'night',
+            type: 'white_wolf_kill',
+            description: `Loup Blanc eliminates ${player?.name} (a werewolf).`,
+            playerId,
+            isPublic: true,
+        });
+        set({ whiteWolfActedThisRound: true });
+    },
+
+    clearNightStatuses: () => {
+        set(s => ({
+            players: s.players.map(p => ({ ...p, isProtected: false })),
+        }));
+    },
+
     // ─── DAY / VOTE ───
 
     recordVote: (candidateId: string, voterIds: string[]) => {
-        const { mayorId, currentRound } = get();
+        const { mayorId, currentRound, players } = get();
         let count = voterIds.length;
-        if (mayorId && voterIds.includes(mayorId)) {
-            count += 1; // Mayor's vote counts double
-        }
+        if (mayorId && voterIds.includes(mayorId)) count += 1;
+        // Corbeau +2 modifier
+        const candidate = players.find(p => p.id === candidateId);
+        if (candidate?.ravenMark) count += 2;
         const record: VoteRecord = {
             round: currentRound,
             candidateId,
@@ -281,11 +491,25 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     eliminatePlayer: (playerId: string, phase: 'night' | 'day', revealRole: boolean) => {
         const state = get();
-        // Save snapshot for undo
-        const snapshot = takeSnapshot(state);
+        // Check Salvateur protection
+        const player = state.players.find(p => p.id === playerId);
+        if (player?.isProtected && phase === 'night') {
+            // Protected — skip elimination, clear victim
+            set({ werewolfVictimId: null });
+            get().addEvent({
+                round: state.currentRound,
+                phase: 'night',
+                type: 'protection',
+                description: `${player.name} was protected by the Salvateur tonight.`,
+                playerId,
+                isPublic: false,
+            });
+            return;
+        }
 
+        const snapshot = takeSnapshot(state);
         set(s => ({
-            undoStack: [...s.undoStack.slice(-4), snapshot], // keep last 5
+            undoStack: [...s.undoStack.slice(-4), snapshot],
             players: s.players.map(p =>
                 p.id === playerId
                     ? { ...p, isAlive: false, eliminatedRound: s.currentRound, eliminatedPhase: phase }
@@ -293,7 +517,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
             ),
         }));
 
-        // Log event
         const role = state.assignedRoles[playerId];
         get().addEvent({
             round: state.currentRound,
@@ -304,6 +527,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
             roleId: revealRole ? role : undefined,
             isPublic: true,
         });
+
+        // Grand Méchant Loup auto-disable when a wolf is eliminated
+        const eliminatedRole = state.assignedRoles[playerId];
+        if (eliminatedRole) {
+            const roleData = ROLE_MAP[eliminatedRole];
+            if (roleData?.faction === 'werewolf') {
+                get().disableGrandMechantLoup();
+            }
+        }
 
         // Check if lover dies too
         if (state.lovers) {
@@ -331,7 +563,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
             }
         }
 
-        // Transfer mayor if eliminated
         if (state.mayorId === playerId) {
             set({ mayorId: null });
         }
@@ -340,10 +571,95 @@ export const useGameStore = create<GameStore>((set, get) => ({
     setMayor: (playerId: string) => {
         set(s => ({
             mayorId: playerId,
-            players: s.players.map(p => ({
-                ...p,
-                isMayor: p.id === playerId,
-            })),
+            players: s.players.map(p => ({ ...p, isMayor: p.id === playerId })),
+        }));
+    },
+
+    // ─── v3.0 VOTE MECHANICS ───
+
+    disableVote: (playerId: string) => {
+        set(s => ({
+            players: s.players.map(p =>
+                p.id === playerId ? { ...p, canVote: false } : p
+            ),
+        }));
+        const player = get().players.find(p => p.id === playerId);
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'day',
+            type: 'vote_block',
+            description: `${player?.name} (Idiot du Village) revealed their role and survives — but loses voting rights.`,
+            playerId,
+            isPublic: true,
+        });
+    },
+
+    triggerBoucEmissaire: (tiedCandidateIds: string[]) => {
+        const state = get();
+        const boucPlayer = state.players.find(p => {
+            const roleId = state.assignedRoles[p.id];
+            return p.isAlive && (roleId === 'scapegoat' || roleId === 'bouc_emissaire');
+        });
+        if (!boucPlayer) return;
+        get().eliminatePlayer(boucPlayer.id, 'day', true);
+        get().addEvent({
+            round: state.currentRound,
+            phase: 'day',
+            type: 'elimination',
+            description: `${boucPlayer.name} (Bouc Émissaire) is sacrificed to break the tie between ${tiedCandidateIds.length} candidates.`,
+            playerId: boucPlayer.id,
+            isPublic: true,
+        });
+    },
+
+    hitElder: (playerId: string) => {
+        const state = get();
+        const player = state.players.find(p => p.id === playerId);
+        if (!player) return;
+        if (player.elderLives > 1) {
+            // First hit — survives
+            set(s => ({
+                players: s.players.map(p =>
+                    p.id === playerId ? { ...p, elderLives: p.elderLives - 1 } : p
+                ),
+                werewolfVictimId: null,
+            }));
+            get().addEvent({
+                round: state.currentRound,
+                phase: 'night',
+                type: 'elder_hit',
+                description: `${player.name} (Ancien) absorbs the wolf attack — ${player.elderLives - 1} life remaining.`,
+                playerId,
+                isPublic: false,
+            });
+        } else {
+            // No lives left — eliminate normally
+            get().eliminatePlayer(playerId, 'night', false);
+        }
+    },
+
+    loseElderPower: () => {
+        set(s => ({
+            players: s.players.map(p => ({ ...p, elderPowerLost: true })),
+        }));
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'day',
+            type: 'elder_hit',
+            description: `The Ancien was killed by the village vote. All villager special powers are lost.`,
+            isPublic: true,
+        });
+    },
+
+    disableGrandMechantLoup: () => {
+        if (get().grandMechantLoupEnabled) {
+            set({ grandMechantLoupEnabled: false });
+        }
+    },
+
+    clearRavenMark: () => {
+        set(s => ({
+            players: s.players.map(p => ({ ...p, ravenMark: false })),
         }));
     },
 
@@ -352,7 +668,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     undo: () => {
         const { undoStack } = get();
         if (undoStack.length === 0) return;
-
         const snapshot = undoStack[undoStack.length - 1];
         set({
             players: snapshot.players,
@@ -362,6 +677,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
             witchPotions: snapshot.witchPotions,
             lovers: snapshot.lovers,
             mayorId: snapshot.mayorId,
+            charmedPlayers: snapshot.charmedPlayers,
+            grandMechantLoupEnabled: snapshot.grandMechantLoupEnabled,
+            salvageurLastProtected: snapshot.salvageurLastProtected,
             undoStack: undoStack.slice(0, -1),
         });
     },
@@ -380,16 +698,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // ─── VICTORY CHECK ───
 
     checkAndHandleVictory: () => {
-        const { players, assignedRoles } = get();
-        const winner = checkVictory(players, assignedRoles);
-        if (winner) {
+        const { players, assignedRoles, charmedPlayers } = get();
+        const result = checkVictory(players, assignedRoles, charmedPlayers);
+        if (result) {
             set({
-                winningFaction: winner,
+                winningFaction: result.faction,
+                winnerRoleId: result.roleId ?? null,
                 currentPhase: 'victory',
                 endedAt: Date.now(),
             });
         }
-        return winner;
+        return result?.faction ?? null;
     },
 
     // ─── RESET ───
@@ -408,6 +727,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
             roleId: undefined,
             eliminatedRound: undefined,
             eliminatedPhase: undefined,
+            isProtected: false,
+            isInfected: false,
+            isCharmed: false,
+            ravenMark: false,
+            canVote: true,
+            elderLives: 2,
+            elderPowerLost: false,
         }));
         set({
             ...initialState,

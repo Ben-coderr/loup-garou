@@ -12,30 +12,15 @@ interface RoleAllocation {
 
 export function autoBalance(playerCount: number, difficulty: Difficulty): RoleAllocation[] {
     const result: RoleAllocation[] = [];
-
-    // Werewolf count based on player count
     const wwCount = Math.max(1, Math.floor(playerCount / 4));
-
-    // Always include werewolves
     result.push({ roleId: 'werewolf', count: wwCount });
-
-    // Always include seer
     result.push({ roleId: 'seer', count: 1 });
-
     let assigned = wwCount + 1;
 
     if (difficulty === 'beginner') {
-        // Simple roles only
-        if (playerCount >= 8 && assigned < playerCount) {
-            result.push({ roleId: 'witch', count: 1 });
-            assigned++;
-        }
-        if (playerCount >= 10 && assigned < playerCount) {
-            result.push({ roleId: 'hunter', count: 1 });
-            assigned++;
-        }
+        if (playerCount >= 8 && assigned < playerCount) { result.push({ roleId: 'witch', count: 1 }); assigned++; }
+        if (playerCount >= 10 && assigned < playerCount) { result.push({ roleId: 'hunter', count: 1 }); assigned++; }
     } else if (difficulty === 'standard') {
-        // Add medium-complexity roles
         const standardRoles = ['witch', 'hunter', 'cupid', 'bodyguard', 'little_girl'];
         for (const roleId of standardRoles) {
             if (assigned >= playerCount) break;
@@ -43,8 +28,7 @@ export function autoBalance(playerCount: number, difficulty: Difficulty): RoleAl
             assigned++;
         }
     } else {
-        // Expert: add advanced roles
-        const expertRoles = ['witch', 'hunter', 'cupid', 'bodyguard', 'little_girl', 'fox', 'elder', 'thief', 'wild_child', 'pied_piper'];
+        const expertRoles = ['witch', 'hunter', 'cupid', 'bodyguard', 'little_girl', 'fox', 'elder', 'thief', 'wild_child', 'pied_piper', 'corbeau', 'joueur_de_flute'];
         for (const roleId of expertRoles) {
             if (assigned >= playerCount) break;
             result.push({ roleId, count: 1 });
@@ -52,11 +36,9 @@ export function autoBalance(playerCount: number, difficulty: Difficulty): RoleAl
         }
     }
 
-    // Fill remaining slots with villagers
     if (assigned < playerCount) {
         result.push({ roleId: 'villager', count: playerCount - assigned });
     }
-
     return result;
 }
 
@@ -77,40 +59,42 @@ export function assignRolesToPlayers(
     players: Player[],
     roleAllocations: RoleAllocation[]
 ): Record<string, string> {
-    // Expand allocations into a flat list of role IDs
     const rolePool: string[] = [];
     for (const alloc of roleAllocations) {
-        for (let i = 0; i < alloc.count; i++) {
-            rolePool.push(alloc.roleId);
-        }
+        for (let i = 0; i < alloc.count; i++) rolePool.push(alloc.roleId);
     }
-
-    // Shuffle and assign
     const shuffledRoles = shuffleArray(rolePool);
     const assignments: Record<string, string> = {};
-
     players.forEach((player, index) => {
-        if (index < shuffledRoles.length) {
-            assignments[player.id] = shuffledRoles[index];
-        }
+        if (index < shuffledRoles.length) assignments[player.id] = shuffledRoles[index];
     });
-
     return assignments;
 }
 
 // ──────────────────────────────────────
-// Night Wake Order
+// Night Wake Order (v3.0)
 // ──────────────────────────────────────
 
-export function generateNightOrder(roleIds: string[], round: number): string[] {
-    // Get unique roles that have night actions
+export function generateNightOrder(
+    roleIds: string[],
+    round: number,
+    grandMechantLoupEnabled: boolean = true
+): string[] {
     const uniqueRoles = [...new Set(roleIds)];
     const nightRoles = uniqueRoles
         .map(id => ROLE_MAP[id])
         .filter(r => r && r.nightOrder > 0)
-        // Some roles only act on night 1 (Cupid, Wild Child)
         .filter(r => {
-            if (round > 1 && (r.id === 'cupid' || r.id === 'wild_child' || r.id === 'wolfhound')) {
+            // Night-1-only roles
+            if (round > 1 && (r.id === 'cupid' || r.id === 'wild_child' || r.id === 'wolfhound' || r.id === 'thief' || r.id === 'voleur')) {
+                return false;
+            }
+            // White Werewolf only acts on even rounds
+            if ((r.id === 'white_werewolf' || r.id === 'loup_blanc') && round % 2 !== 0) {
+                return false;
+            }
+            // Grand Méchant Loup auto-disabled
+            if (r.id === 'grand_mechant_loup' && !grandMechantLoupEnabled) {
                 return false;
             }
             return true;
@@ -121,20 +105,24 @@ export function generateNightOrder(roleIds: string[], round: number): string[] {
 }
 
 // ──────────────────────────────────────
-// Faction Counts
+// Faction Counts (v3.0 — infected players count as werewolf)
 // ──────────────────────────────────────
 
-export function calculateFactionCounts(players: Player[], assignments: Record<string, string>): { werewolves: number; villagers: number; solo: number; total: number } {
+export function calculateFactionCounts(
+    players: Player[],
+    assignments: Record<string, string>
+): { werewolves: number; villagers: number; solo: number; total: number } {
     let werewolves = 0;
     let villagers = 0;
     let solo = 0;
 
     for (const player of players) {
         if (!player.isAlive) continue;
+        // v3.0: infected players count as werewolves regardless of their card
+        if (player.isInfected) { werewolves++; continue; }
         const roleId = assignments[player.id];
         const role = roleId ? ROLE_MAP[roleId] : undefined;
         if (!role) continue;
-
         if (role.faction === 'werewolf') werewolves++;
         else if (role.faction === 'solo') solo++;
         else villagers++;
@@ -144,23 +132,49 @@ export function calculateFactionCounts(players: Player[], assignments: Record<st
 }
 
 // ──────────────────────────────────────
-// Victory Check
+// Victory Check (v3.0)
 // ──────────────────────────────────────
 
-export function checkVictory(players: Player[], assignments: Record<string, string>): Faction | null {
-    const counts = calculateFactionCounts(players, assignments);
+export interface VictoryResult {
+    faction: Faction;
+    roleId?: string; // set for solo victories
+}
 
-    // Werewolves win: werewolves >= villagers + solo
+export function checkVictory(
+    players: Player[],
+    assignments: Record<string, string>,
+    charmedPlayers: string[] = []
+): VictoryResult | null {
+    const alivePlayers = players.filter(p => p.isAlive);
+    const counts = calculateFactionCounts(alivePlayers, assignments);
+
+    // ─── Joueur de Flûte / Pied Piper solo win ───
+    // All alive players are charmed
+    if (alivePlayers.length > 0 && alivePlayers.every(p => charmedPlayers.includes(p.id))) {
+        return { faction: 'solo', roleId: 'joueur_de_flute' };
+    }
+
+    // ─── Loup Blanc / White Werewolf solo win ───
+    // Only one player left alive and they are the White Werewolf
+    if (alivePlayers.length === 1) {
+        const last = alivePlayers[0];
+        const lastRoleId = assignments[last.id];
+        if (lastRoleId === 'white_werewolf' || lastRoleId === 'loup_blanc') {
+            return { faction: 'solo', roleId: lastRoleId };
+        }
+    }
+
+    // ─── Werewolves win ───
     if (counts.werewolves >= counts.villagers + counts.solo && counts.werewolves > 0) {
-        return 'werewolf';
+        return { faction: 'werewolf' };
     }
 
-    // Villagers win: all werewolves eliminated
-    if (counts.werewolves === 0) {
-        return 'villager';
+    // ─── Villagers win ───
+    if (counts.werewolves === 0 && alivePlayers.length > 0) {
+        return { faction: 'villager' };
     }
 
-    return null; // game continues
+    return null;
 }
 
 // ──────────────────────────────────────
