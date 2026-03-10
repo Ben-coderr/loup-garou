@@ -107,7 +107,20 @@ export default function DashboardScreen() {
                             />
                         ))}
                     </View>
-                    <Text style={styles.hint}>Tap to assign Mayor · Long press for options</Text>
+                    <Text style={styles.hint}>Appuyez pour assigner le Maire · Maintenez enfoncé pour options</Text>
+                </View>
+
+                {/* Badge Legend */}
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Légende des Statuts</Text>
+                    <View style={styles.legendGrid}>
+                        <Text style={styles.legendItem}>🛡 Protégé</Text>
+                        <Text style={styles.legendItem}>🖤 Infecté</Text>
+                        <Text style={styles.legendItem}>🪶 Corbeau</Text>
+                        <Text style={styles.legendItem}>🎵 Envoûté</Text>
+                        <Text style={styles.legendItem}>⛔ Pas de vote</Text>
+                        <Text style={styles.legendItem}>⭐ Maire</Text>
+                    </View>
                 </View>
 
                 {/* Event Log */}
@@ -245,6 +258,22 @@ const styles = StyleSheet.create({
         fontSize: FontSize.xs,
         color: Colors.textMuted,
         textAlign: 'center',
+    },
+    legendGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: Spacing.sm,
+        backgroundColor: Colors.surface,
+        padding: Spacing.md,
+        borderRadius: BorderRadius.md,
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    legendItem: {
+        fontSize: FontSize.sm,
+        color: Colors.textSecondary,
+        fontWeight: '500',
+        width: '45%',
     },
     actionsRow: {
         flexDirection: 'row',

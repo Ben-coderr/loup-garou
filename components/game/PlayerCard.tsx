@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ViewStyle, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Player } from '../../types';
 import { ROLE_MAP } from '../../data/roles';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
+import { getRoleImage } from '../../constants/roleImages';
 
 interface PlayerCardProps {
     player: Player;
@@ -104,17 +105,30 @@ export function PlayerCard({
                 {player.name}
             </Text>
 
-            {/* Role (if shown) */}
+            {/* v3.0: Badges Row */}
+            <View style={styles.badgesRow}>
+                {player.isProtected && <Text style={styles.badgeEmoji}>🛡</Text>}
+                {player.isInfected && <Text style={styles.badgeEmoji}>🖤</Text>}
+                {player.ravenMark && <Text style={styles.badgeEmoji}>🪶</Text>}
+                {player.isCharmed && <Text style={styles.badgeEmoji}>🎵</Text>}
+                {player.canVote === false && <Text style={styles.badgeEmoji}>⛔</Text>}
+            </View>
+
+            {/* Dead overlay */}
+            {!player.isAlive && (
+                <View style={styles.deadOverlay}>
+                    <Ionicons name="skull" size={20} color={Colors.deadRed} />
+                </View>
+            )}
+
+            {/* v3.0: Role Image Overlay (replacing small chip) */}
             {showRole && role && (
-                <View style={[styles.roleBadge, { backgroundColor: role.faction === 'werewolf' ? Colors.werewolf + '30' : role.faction === 'solo' ? Colors.accent + '30' : Colors.villager + '30' }]}>
-                    <Ionicons
-                        name={role.icon as any}
-                        size={10}
-                        color={role.faction === 'werewolf' ? Colors.werewolf : role.faction === 'solo' ? Colors.accent : Colors.villager}
+                <View style={[styles.roleOverlay, !player.isAlive && { opacity: 0.5 }]}>
+                    <Image 
+                        source={getRoleImage(role.id, role.faction === 'werewolf' ? 'wolf' : 'village')} 
+                        style={styles.roleOverlayImage} 
+                        resizeMode="cover"
                     />
-                    <Text style={[styles.roleText, { color: role.faction === 'werewolf' ? Colors.werewolf : role.faction === 'solo' ? Colors.accent : Colors.villager }]}>
-                        {role.name}
-                    </Text>
                 </View>
             )}
 
@@ -192,18 +206,28 @@ const styles = StyleSheet.create({
         color: Colors.dead,
         textDecorationLine: 'line-through',
     },
-    roleBadge: {
+    badgesRow: {
         flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: BorderRadius.sm,
-        marginTop: 2,
-        gap: 3,
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: 2,
+        marginTop: 4,
+        paddingHorizontal: 2,
     },
-    roleText: {
-        fontSize: 9,
-        fontWeight: '700',
+    badgeEmoji: {
+        fontSize: 10,
+    },
+    roleOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        borderRadius: BorderRadius.md,
+    },
+    roleOverlayImage: {
+        width: 48,
+        height: 48,
+        borderRadius: 8,
     },
     deadOverlay: {
         position: 'absolute',
