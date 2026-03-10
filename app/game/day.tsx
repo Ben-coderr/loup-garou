@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -11,6 +11,8 @@ import { useTimer } from '../../hooks/useTimer';
 import { PlayerCard } from '../../components/game/PlayerCard';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { getRoleImage } from '../../constants/roleImages';
+import { ROLE_MAP } from '../../data/roles';
 
 type DaySubPhase = 'announcement' | 'discussion' | 'nomination' | 'voting' | 'elimination';
 
@@ -18,8 +20,9 @@ export default function DayScreen() {
     const router = useRouter();
     const {
         players, currentRound, werewolfVictimId, assignedRoles,
-        eliminatePlayer, recordVote, startNight, setMayor,
-        addEvent, checkAndHandleVictory, mayorId,
+        eliminatePlayer, recordVote, startNight,
+        addEvent, checkAndHandleVictory, mayorId, events,
+        triggerBoucEmissaire, disableVote, clearRavenMark
     } = useGameStore();
     const { discussionTimerMinutes } = useSettingsStore();
 
@@ -29,9 +32,10 @@ export default function DayScreen() {
     const [activeCandidate, setActiveCandidate] = useState<string | null>(null);
     const [confirmElim, setConfirmElim] = useState<string | null>(null);
     const [revealRole, setRevealRole] = useState(true);
+    const [isTie, setIsTie] = useState(false);
+    const [tiedCandidates, setTiedCandidates] = useState<string[]>([]);
 
     const alivePlayers = players.filter(p => p.isAlive);
-    const victim = players.find(p => p.id === werewolfVictimId);
 
     const timer = useTimer({
         initialSeconds: discussionTimerMinutes * 60,
@@ -41,38 +45,58 @@ export default function DayScreen() {
 
     // ─── Announcement Phase ───
     if (subPhase === 'announcement') {
+        const nightEvents = events.filter(e => e.round === currentRound && e.phase === 'night' && e.isPublic);
+
         return (
             <SafeAreaView style={styles.container}>
-                <View style={styles.centered}>
+                <ScrollView contentContainerStyle={styles.centered} showsVerticalScrollIndicator={false}>
                     <View style={[styles.phaseIcon, { backgroundColor: Colors.mayor + '20' }]}>
                         <Ionicons name="sunny" size={56} color={Colors.mayor} />
                     </View>
-                    <Text style={styles.phaseTitle}>Day {currentRound}</Text>
-                    {victim && victim.isAlive === false ? (
-                        <>
-                            <Text style={styles.announcement}>The village wakes to find...</Text>
-                            <View style={styles.victimCard}>
-                                <Ionicons name="skull" size={32} color={Colors.deadRed} />
-                                <Text style={styles.victimName}>{victim.name}</Text>
-                                <Text style={styles.victimNote}>was eliminated during the night</Text>
-                            </View>
-                        </>
-                    ) : (
-                        <Text style={styles.announcement}>The night passes peacefully. No one was eliminated.</Text>
-                    )}
+                    <Text style={styles.phaseTitle}>Jour {currentRound}</Text>
+                    
+                    <View style={styles.summaryBox}>
+                        <Text style={styles.summaryTitle}>Bilan de la Nuit</Text>
+                        {nightEvents.length > 0 ? (
+                            nightEvents.map((event, idx) => {
+                                let iconSource = null;
+                                if (event.roleId) {
+                                    const role = ROLE_MAP[event.roleId];
+                                    iconSource = getRoleImage(event.roleId, role?.faction === 'werewolf' ? 'wolf' : 'village');
+                                } else if (event.type === 'elimination' || event.type === 'white_wolf_kill' || event.type === 'second_kill') {
+                                    iconSource = getRoleImage('werewolf', 'wolf'); // generic
+                                }
+
+                                return (
+                                    <View key={idx} style={styles.summaryRow}>
+                                        {iconSource ? (
+                                            <Image source={iconSource} style={styles.summaryIcon} />
+                                        ) : (
+                                            <View style={styles.summaryIconPlaceholder} />
+                                        )}
+                                        <Text style={styles.summaryText}>{event.description}</Text>
+                                    </View>
+                                );
+                            })
+                        ) : (
+                            <Text style={styles.announcement}>La nuit s'est passée paisiblement. Aucune victime.</Text>
+                        )}
+                    </View>
+
                     <Button
-                        title="Begin Discussion"
+                        title="Commencer la Discussion"
                         onPress={() => { setSubPhase('discussion'); timer.start(); }}
                         variant="primary"
                         size="lg"
+                        style={{ marginTop: Spacing.md }}
                     />
                     <Button
-                        title="Skip to Nominations"
+                        title="Passer aux Nominations"
                         onPress={() => setSubPhase('nomination')}
                         variant="ghost"
                         size="md"
                     />
-                </View>
+                </ScrollView>
             </SafeAreaView>
         );
     }
@@ -84,7 +108,7 @@ export default function DayScreen() {
                 <View style={styles.nightHeader}>
                     <View style={[styles.roundBadge, { backgroundColor: Colors.daySky + '30' }]}>
                         <Ionicons name="sunny" size={16} color={Colors.mayor} />
-                        <Text style={[styles.roundText, { color: Colors.mayor }]}>Day {currentRound}</Text>
+                        <Text style={[styles.roundText, { color: Colors.mayor }]}>Jour {currentRound}</Text>
                     </View>
                     <TouchableOpacity
                         style={styles.dashboardBtn}
@@ -94,27 +118,26 @@ export default function DayScreen() {
                     </TouchableOpacity>
                 </View>
 
-                <View style={styles.centered}>
-                    <Text style={styles.timerLabel}>Discussion Time</Text>
+                <View style={[styles.centered, { flex: 1 }]}>
+                    <Text style={styles.timerLabel}>Temps de Discussion</Text>
                     <Text style={[styles.timerDisplay, timer.progress < 0.25 && { color: Colors.danger }]}>
                         {timer.display}
                     </Text>
 
-                    {/* Timer progress ring (simplified bar) */}
                     <View style={styles.timerBar}>
                         <View style={[styles.timerFill, { width: `${timer.progress * 100}%`, backgroundColor: timer.progress < 0.25 ? Colors.danger : Colors.primary }]} />
                     </View>
 
                     <View style={styles.timerControls}>
                         <Button
-                            title={timer.isRunning ? 'Pause' : 'Resume'}
+                            title={timer.isRunning ? 'Pause' : 'Reprendre'}
                             onPress={timer.isRunning ? timer.pause : timer.start}
                             variant="secondary"
                             size="md"
                             icon={<Ionicons name={timer.isRunning ? 'pause' : 'play'} size={18} color={Colors.textPrimary} />}
                         />
                         <Button
-                            title="Reset"
+                            title="Réinitialiser"
                             onPress={timer.reset}
                             variant="ghost"
                             size="md"
@@ -122,7 +145,7 @@ export default function DayScreen() {
                     </View>
 
                     <Button
-                        title="Proceed to Nominations"
+                        title="Passer aux Nominations"
                         onPress={() => { timer.pause(); setSubPhase('nomination'); }}
                         variant="primary"
                         size="lg"
@@ -150,10 +173,10 @@ export default function DayScreen() {
                         <Ionicons name="hand-left" size={16} color={Colors.primary} />
                         <Text style={[styles.roundText, { color: Colors.primary }]}>Nominations</Text>
                     </View>
-                    <Text style={styles.stepText}>{nominations.length} nominated</Text>
+                    <Text style={styles.stepText}>{nominations.length} nominé(s)</Text>
                 </View>
 
-                <Text style={styles.selectLabel}>Tap to nominate suspects:</Text>
+                <Text style={styles.selectLabel}>Sélectionnez les suspects :</Text>
                 <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
                     {alivePlayers.map(player => (
                         <PlayerCard
@@ -167,7 +190,7 @@ export default function DayScreen() {
 
                 <View style={styles.bottomBar}>
                     <Button
-                        title="Proceed to Vote"
+                        title="Passer au Vote"
                         onPress={() => {
                             if (nominations.length > 0) {
                                 setSubPhase('voting');
@@ -205,6 +228,9 @@ export default function DayScreen() {
             const voterList = votes[candidateId] || [];
             let count = voterList.length;
             if (mayorId && voterList.includes(mayorId)) count += 1;
+            const candidateInfo = players.find(p => p.id === candidateId);
+            // v3.0: Corbeau mark adds 2 votes
+            if (candidateInfo?.ravenMark) count += 2;
             return count;
         };
 
@@ -215,43 +241,59 @@ export default function DayScreen() {
             if (currentCandidateIndex < nominations.length - 1) {
                 setActiveCandidate(nominations[currentCandidateIndex + 1]);
             } else {
-                // All candidates voted — find winner
+                // All candidates voted — tally totals
                 let maxVotes = 0;
-                let maxCandidateId = nominations[0];
+                let ties: string[] = [];
                 nominations.forEach(id => {
                     const count = getVoteCount(id);
                     if (count > maxVotes) {
                         maxVotes = count;
-                        maxCandidateId = id;
+                        ties = [id];
+                    } else if (count === maxVotes) {
+                        ties.push(id);
                     }
                 });
-                recordVote(activeCandidate!, votes[activeCandidate!] || []);
-                setConfirmElim(maxCandidateId);
+
+                // Check Bouc Émissaire alive on tie
+                if (ties.length > 1) {
+                    const bouc = players.find(p => p.isAlive && (assignedRoles[p.id] === 'scapegoat' || assignedRoles[p.id] === 'bouc_emissaire'));
+                    if (bouc) {
+                        setIsTie(true);
+                        setTiedCandidates(ties);
+                        setConfirmElim(bouc.id);
+                        setSubPhase('elimination');
+                        return;
+                    }
+                }
+
+                setIsTie(false);
+                setConfirmElim(ties[0]); // fallback to first if absolute tie and no Bouc
                 setSubPhase('elimination');
             }
         };
 
-        const eligibleVoters = alivePlayers.filter(p => p.id !== activeCandidate);
+        // v3.0: Idiot du village loses vote rights if revealed
+        const eligibleVoters = alivePlayers.filter(p => p.id !== activeCandidate && p.canVote !== false);
 
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.nightHeader}>
                     <View style={[styles.roundBadge, { backgroundColor: Colors.danger + '20' }]}>
                         <Ionicons name="hand-left" size={16} color={Colors.danger} />
-                        <Text style={[styles.roundText, { color: Colors.danger }]}>Voting</Text>
+                        <Text style={[styles.roundText, { color: Colors.danger }]}>Vote</Text>
                     </View>
                     <Text style={styles.stepText}>
-                        Candidate {currentCandidateIndex + 1}/{nominations.length}
+                        Candidat {currentCandidateIndex + 1}/{nominations.length}
                     </Text>
                 </View>
 
                 <View style={styles.votingHeader}>
-                    <Text style={styles.votingFor}>Votes for:</Text>
+                    <Text style={styles.votingFor}>Votes contre :</Text>
                     <Text style={styles.candidateName}>{currentCandidate?.name}</Text>
-                    <Text style={styles.voteTotal}>{getVoteCount(activeCandidate || '')} votes</Text>
+                    <Text style={styles.voteTotal}>{getVoteCount(activeCandidate || '')} voix</Text>
                 </View>
 
-                <Text style={styles.selectLabel}>Tap voters:</Text>
+                <Text style={styles.selectLabel}>Sélectionnez les votants :</Text>
                 <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
                     {eligibleVoters.map(player => (
                         <PlayerCard
@@ -265,7 +307,7 @@ export default function DayScreen() {
 
                 <View style={styles.bottomBar}>
                     <Button
-                        title={currentCandidateIndex < nominations.length - 1 ? 'Next Candidate' : 'Tally Votes'}
+                        title={currentCandidateIndex < nominations.length - 1 ? 'Candidat Suivant' : 'Dépouiller les Votes'}
                         onPress={handleNextCandidate}
                         variant="primary"
                         size="lg"
@@ -279,61 +321,92 @@ export default function DayScreen() {
     // ─── Elimination Phase ───
     if (subPhase === 'elimination' && confirmElim) {
         const eliminatedPlayer = players.find(p => p.id === confirmElim);
+        const roleId = assignedRoles[confirmElim];
+        const isIdiot = roleId === 'village_idiot' || roleId === 'idiot_du_village';
 
-        const handleConfirmElimination = () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            eliminatePlayer(confirmElim, 'day', revealRole);
-            addEvent({
-                round: currentRound,
-                phase: 'day',
-                type: 'vote',
-                description: `Village voted to eliminate ${eliminatedPlayer?.name}.`,
-                playerId: confirmElim,
-                isPublic: true,
-            });
-
-            // Check for victory
+        const proceedToNextPhase = () => {
             const winner = checkAndHandleVictory();
             if (winner) {
                 router.replace('/game/victory');
             } else {
-                // Next night
                 addEvent({
                     round: currentRound,
                     phase: 'day',
                     type: 'phase_change',
-                    description: `Day ${currentRound} ends. Night falls...`,
+                    description: `Jour ${currentRound} terminé. La nuit tombe...`,
                     isPublic: true,
                 });
+                clearRavenMark(); // v3.0: clear marked player
                 startNight();
                 router.replace('/game/night');
             }
+        };
+
+        const handleConfirmElimination = () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+
+            if (isTie) {
+                triggerBoucEmissaire(tiedCandidates);
+            } else {
+                eliminatePlayer(confirmElim, 'day', revealRole);
+                addEvent({
+                    round: currentRound,
+                    phase: 'day',
+                    type: 'vote',
+                    description: `Le village a voté pour éliminer ${eliminatedPlayer?.name}.`,
+                    playerId: confirmElim,
+                    isPublic: true,
+                });
+            }
+
+            proceedToNextPhase();
+        };
+
+        const handleSaveIdiot = () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            disableVote(confirmElim); // Reveals role, survives, loses vote
+            proceedToNextPhase();
         };
 
         return (
             <SafeAreaView style={styles.container}>
                 <ConfirmModal
                     visible={true}
-                    title="Confirm Elimination"
-                    message={`The village has voted to eliminate ${eliminatedPlayer?.name}. Confirm?`}
-                    confirmText="Eliminate"
-                    cancelText="Cancel"
+                    title={isTie ? "Égalité !" : "Confirmer l'Élimination"}
+                    message={isTie 
+                        ? `Égalité ! Le Bouc Émissaire (${eliminatedPlayer?.name}) est sacrifié à la place.`
+                        : `Le village a voté pour éliminer ${eliminatedPlayer?.name}. Confirmer ?`}
+                    confirmText="Éliminer"
+                    cancelText="Annuler"
                     variant="danger"
                     onConfirm={handleConfirmElimination}
-                    onCancel={() => setSubPhase('voting')}
+                    onCancel={() => { setSubPhase('voting'); setIsTie(false); }}
                 />
                 <View style={styles.centered}>
-                    <Text style={styles.phaseTitle}>Vote Result</Text>
+                    <Text style={styles.phaseTitle}>Résultat du Vote</Text>
                     <View style={styles.eliminationCard}>
                         <Text style={styles.eliminationName}>{eliminatedPlayer?.name}</Text>
-                        <Text style={styles.eliminationVotes}>received the most votes</Text>
+                        <Text style={styles.eliminationVotes}>
+                            {isTie ? "Sacrifié (Bouc Émissaire)" : "a reçu le plus de voix"}
+                        </Text>
                     </View>
+
+                    {!isTie && isIdiot && (
+                        <Button 
+                            title="Révéler l'Idiot du Village (Survit)" 
+                            onPress={handleSaveIdiot} 
+                            variant="secondary" 
+                            size="md" 
+                            style={{ marginVertical: Spacing.sm }}
+                        />
+                    )}
+
                     <TouchableOpacity
                         style={styles.revealToggle}
                         onPress={() => setRevealRole(!revealRole)}
                     >
                         <Ionicons name={revealRole ? 'eye' : 'eye-off'} size={20} color={Colors.textSecondary} />
-                        <Text style={styles.revealText}>{revealRole ? 'Will reveal role' : 'Role hidden'}</Text>
+                        <Text style={styles.revealText}>{revealRole ? 'Rôle sera révélé' : 'Rôle masqué'}</Text>
                     </TouchableOpacity>
                 </View>
             </SafeAreaView>
@@ -344,192 +417,65 @@ export default function DayScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: Colors.background,
-    },
-    centered: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: Spacing.xl,
-        gap: Spacing.md,
-    },
+    container: { flex: 1, backgroundColor: Colors.background },
+    centered: { paddingVertical: Spacing.xl, alignItems: 'center', paddingHorizontal: Spacing.xl, gap: Spacing.md },
     phaseIcon: {
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: Spacing.md,
+        width: 120, height: 120, borderRadius: 60,
+        alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.md,
     },
-    phaseTitle: {
-        fontSize: FontSize.hero,
-        fontWeight: '900',
-        color: Colors.textPrimary,
+    phaseTitle: { fontSize: FontSize.hero, fontWeight: '900', color: Colors.textPrimary },
+    announcement: { fontSize: FontSize.md, color: Colors.textSecondary, textAlign: 'center', marginBottom: Spacing.md },
+    summaryBox: {
+        width: '100%', backgroundColor: Colors.surface, borderRadius: BorderRadius.lg,
+        padding: Spacing.lg, borderWidth: 1, borderColor: Colors.border, gap: Spacing.sm,
+        marginVertical: Spacing.sm,
     },
-    announcement: {
-        fontSize: FontSize.md,
-        color: Colors.textSecondary,
-        textAlign: 'center',
-        marginBottom: Spacing.md,
-    },
-    victimCard: {
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.lg,
-        borderWidth: 1,
-        borderColor: Colors.deadRed + '30',
-        padding: Spacing.lg,
-        alignItems: 'center',
-        gap: Spacing.sm,
-        marginBottom: Spacing.lg,
-    },
-    victimName: {
-        fontSize: FontSize.xxl,
-        fontWeight: '900',
-        color: Colors.deadRed,
-    },
-    victimNote: {
-        fontSize: FontSize.md,
-        color: Colors.textMuted,
-    },
+    summaryTitle: { fontSize: FontSize.md, fontWeight: '800', color: Colors.textPrimary, marginBottom: Spacing.xs },
+    summaryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+    summaryIcon: { width: 32, height: 32, borderRadius: 8 },
+    summaryIconPlaceholder: { width: 32, height: 32, borderRadius: 8, backgroundColor: Colors.border },
+    summaryText: { flex: 1, fontSize: FontSize.sm, color: Colors.textSecondary },
     nightHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: Spacing.lg,
-        paddingVertical: Spacing.md,
-        gap: Spacing.md,
+        flexDirection: 'row', alignItems: 'center',
+        paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, gap: Spacing.md,
     },
     roundBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.xs,
-        paddingHorizontal: Spacing.md,
-        paddingVertical: Spacing.xs,
-        borderRadius: BorderRadius.full,
+        flexDirection: 'row', alignItems: 'center', gap: Spacing.xs,
+        paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.full,
     },
-    roundText: {
-        fontSize: FontSize.sm,
-        fontWeight: '700',
-    },
-    stepText: {
-        flex: 1,
-        color: Colors.textMuted,
-        fontSize: FontSize.sm,
-        fontWeight: '600',
-    },
+    roundText: { fontSize: FontSize.sm, fontWeight: '700' },
+    stepText: { flex: 1, color: Colors.textMuted, fontSize: FontSize.sm, fontWeight: '600' },
     dashboardBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: Colors.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
+        width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.surface,
+        alignItems: 'center', justifyContent: 'center',
     },
-    timerLabel: {
-        fontSize: FontSize.lg,
-        fontWeight: '700',
-        color: Colors.textSecondary,
-        textTransform: 'uppercase',
-        letterSpacing: 2,
-    },
-    timerDisplay: {
-        fontSize: 72,
-        fontWeight: '900',
-        color: Colors.primary,
-        fontVariant: ['tabular-nums'],
-    },
-    timerBar: {
-        width: '100%',
-        height: 6,
-        backgroundColor: Colors.surface,
-        borderRadius: 3,
-        overflow: 'hidden',
-    },
-    timerFill: {
-        height: '100%',
-        borderRadius: 3,
-    },
-    timerControls: {
-        flexDirection: 'row',
-        gap: Spacing.md,
-        marginTop: Spacing.md,
-    },
+    timerLabel: { fontSize: FontSize.lg, fontWeight: '700', color: Colors.textSecondary, textTransform: 'uppercase', letterSpacing: 2 },
+    timerDisplay: { fontSize: 72, fontWeight: '900', color: Colors.primary, fontVariant: ['tabular-nums'] },
+    timerBar: { width: '100%', height: 6, backgroundColor: Colors.surface, borderRadius: 3, overflow: 'hidden' },
+    timerFill: { height: '100%', borderRadius: 3 },
+    timerControls: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.md },
     selectLabel: {
-        color: Colors.textMuted,
-        fontSize: FontSize.sm,
-        fontWeight: '600',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-        paddingHorizontal: Spacing.lg,
-        marginBottom: Spacing.sm,
+        color: Colors.textMuted, fontSize: FontSize.sm, fontWeight: '600', textTransform: 'uppercase',
+        letterSpacing: 1, paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm,
     },
-    playerGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        paddingHorizontal: Spacing.lg,
-        gap: Spacing.sm,
-        paddingBottom: Spacing.md,
-    },
+    playerGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.lg, gap: Spacing.sm, paddingBottom: Spacing.md },
     bottomBar: {
-        paddingHorizontal: Spacing.lg,
-        paddingVertical: Spacing.md,
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-        backgroundColor: Colors.background,
+        paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+        borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.background,
     },
-    votingHeader: {
-        alignItems: 'center',
-        paddingVertical: Spacing.md,
-        gap: Spacing.xs,
-    },
-    votingFor: {
-        fontSize: FontSize.sm,
-        color: Colors.textMuted,
-        fontWeight: '600',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-    },
-    candidateName: {
-        fontSize: FontSize.xxl,
-        fontWeight: '900',
-        color: Colors.danger,
-    },
-    voteTotal: {
-        fontSize: FontSize.lg,
-        fontWeight: '700',
-        color: Colors.primary,
-    },
+    votingHeader: { alignItems: 'center', paddingVertical: Spacing.md, gap: Spacing.xs },
+    votingFor: { fontSize: FontSize.sm, color: Colors.textMuted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 },
+    candidateName: { fontSize: FontSize.xxl, fontWeight: '900', color: Colors.danger },
+    voteTotal: { fontSize: FontSize.lg, fontWeight: '700', color: Colors.primary },
     eliminationCard: {
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.lg,
-        borderWidth: 1,
-        borderColor: Colors.danger + '30',
-        padding: Spacing.lg,
-        alignItems: 'center',
-        gap: Spacing.sm,
+        backgroundColor: Colors.surface, borderRadius: BorderRadius.lg, borderWidth: 1,
+        borderColor: Colors.danger + '30', padding: Spacing.lg, alignItems: 'center', gap: Spacing.sm,
     },
-    eliminationName: {
-        fontSize: FontSize.xxl,
-        fontWeight: '900',
-        color: Colors.danger,
-    },
-    eliminationVotes: {
-        fontSize: FontSize.md,
-        color: Colors.textMuted,
-    },
+    eliminationName: { fontSize: FontSize.xxl, fontWeight: '900', color: Colors.danger },
+    eliminationVotes: { fontSize: FontSize.md, color: Colors.textMuted },
     revealToggle: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.sm,
-        paddingVertical: Spacing.sm,
-        paddingHorizontal: Spacing.md,
-        borderRadius: BorderRadius.md,
-        backgroundColor: Colors.surface,
+        flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.sm,
+        paddingHorizontal: Spacing.md, borderRadius: BorderRadius.md, backgroundColor: Colors.surface,
     },
-    revealText: {
-        color: Colors.textSecondary,
-        fontSize: FontSize.sm,
-        fontWeight: '600',
-    },
+    revealText: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: '600' },
 });
