@@ -26,7 +26,7 @@ export default function PlayScreen() {
                 <TouchableOpacity
                     style={styles.newGameButton}
                     activeOpacity={0.85}
-                    onPress={() => router.push('/game/setup')}
+                    onPress={() => router.push('/game/mode')}
                 >
                     <View style={styles.newGameGlow} />
                     <View style={styles.newGameInner}>

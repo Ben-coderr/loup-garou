@@ -1,0 +1,223 @@
+import React, { useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
+import { useGameStore } from '../../store/gameStore';
+import { GameMode } from '../../types';
+
+const MODES: {
+    key: GameMode;
+    icon: string;
+    emoji: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    color: string;
+}[] = [
+    {
+        key: 'physical',
+        icon: 'card',
+        emoji: '🃏',
+        title: 'Cartes Physiques',
+        subtitle: 'Tournoi classique',
+        description: "Utilisez les vraies cartes Loup-Garou. L'app gère la nuit, les votes et l'historique — les joueurs tiennent leurs cartes.",
+        color: Colors.primary,
+    },
+    {
+        key: 'digital',
+        icon: 'phone-portrait',
+        emoji: '📱',
+        title: 'Tout Numérique',
+        subtitle: 'Mode complet',
+        description: "L'app gère tout — attribution des rôles, file de nuit, votes, scores. Parfait sans cartes physiques.",
+        color: Colors.accent,
+    },
+];
+
+export default function GameModeScreen() {
+    const router = useRouter();
+    const { setGameMode, resetGame } = useGameStore();
+    const [selected, setSelected] = React.useState<GameMode | null>(null);
+    const scalePhysical = useRef(new Animated.Value(1)).current;
+    const scaleDigital = useRef(new Animated.Value(1)).current;
+
+    const handleSelect = (mode: GameMode) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        setSelected(mode);
+        const scale = mode === 'physical' ? scalePhysical : scaleDigital;
+        Animated.sequence([
+            Animated.timing(scale, { toValue: 0.96, duration: 80, useNativeDriver: true }),
+            Animated.spring(scale, { toValue: 1, tension: 200, friction: 8, useNativeDriver: true }),
+        ]).start();
+    };
+
+    const handleConfirm = () => {
+        if (!selected) return;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        resetGame();
+        setGameMode(selected);
+        router.push('/game/setup');
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            {/* Header */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+                </TouchableOpacity>
+                <View style={styles.headerText}>
+                    <Text style={styles.headerTitle}>Mode de Jeu</Text>
+                    <Text style={styles.headerSubtitle}>Choisissez avant de configurer</Text>
+                </View>
+            </View>
+
+            <View style={styles.content}>
+                <Text style={styles.sectionLabel}>Comment jouez-vous ce soir ?</Text>
+
+                {MODES.map(m => {
+                    const scale = m.key === 'physical' ? scalePhysical : scaleDigital;
+                    const isSelected = selected === m.key;
+                    return (
+                        <Animated.View key={m.key} style={{ transform: [{ scale }] }}>
+                            <TouchableOpacity
+                                style={[
+                                    styles.modeCard,
+                                    { borderColor: isSelected ? m.color : Colors.border },
+                                    isSelected && { backgroundColor: m.color + '12' },
+                                ]}
+                                onPress={() => handleSelect(m.key)}
+                                activeOpacity={0.85}
+                            >
+                                {/* Selection indicator */}
+                                <View style={[styles.selectRing, isSelected && { backgroundColor: m.color }]}>
+                                    {isSelected && <Ionicons name="checkmark" size={16} color="#fff" />}
+                                </View>
+
+                                <View style={[styles.modeIcon, { backgroundColor: m.color + '20' }]}>
+                                    <Text style={styles.modeEmoji}>{m.emoji}</Text>
+                                </View>
+
+                                <View style={styles.modeText}>
+                                    <Text style={[styles.modeTitle, isSelected && { color: m.color }]}>
+                                        {m.title}
+                                    </Text>
+                                    <Text style={[styles.modeSubtitle, isSelected && { color: m.color + 'CC' }]}>
+                                        {m.subtitle}
+                                    </Text>
+                                    <Text style={styles.modeDesc}>{m.description}</Text>
+                                </View>
+                            </TouchableOpacity>
+                        </Animated.View>
+                    );
+                })}
+            </View>
+
+            {/* CTA */}
+            <View style={styles.bottomBar}>
+                <TouchableOpacity
+                    style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
+                    onPress={handleConfirm}
+                    disabled={!selected}
+                    activeOpacity={0.85}
+                >
+                    <Text style={styles.confirmText}>
+                        {selected
+                            ? `Continuer — ${MODES.find(m => m.key === selected)?.title}`
+                            : 'Sélectionnez un mode'}
+                    </Text>
+                    <Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />
+                </TouchableOpacity>
+            </View>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: Colors.background },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.md,
+        gap: Spacing.md,
+    },
+    backBtn: {
+        width: 40, height: 40, borderRadius: 20,
+        backgroundColor: Colors.surface,
+        alignItems: 'center', justifyContent: 'center',
+    },
+    headerText: { flex: 1 },
+    headerTitle: {
+        fontSize: FontSize.xl, fontWeight: '800', color: Colors.textPrimary,
+    },
+    headerSubtitle: {
+        fontSize: FontSize.sm, color: Colors.textSecondary,
+    },
+    content: {
+        flex: 1, paddingHorizontal: Spacing.lg, gap: Spacing.md, paddingTop: Spacing.sm,
+    },
+    sectionLabel: {
+        fontSize: FontSize.sm, fontWeight: '700', color: Colors.textMuted,
+        textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: Spacing.xs,
+    },
+    modeCard: {
+        backgroundColor: Colors.surface,
+        borderRadius: BorderRadius.xl,
+        borderWidth: 2,
+        borderColor: Colors.border,
+        padding: Spacing.lg,
+        flexDirection: 'row',
+        gap: Spacing.md,
+        alignItems: 'flex-start',
+        ...Shadow.md,
+        position: 'relative',
+    },
+    selectRing: {
+        position: 'absolute', top: Spacing.md, right: Spacing.md,
+        width: 24, height: 24, borderRadius: 12,
+        backgroundColor: Colors.border,
+        alignItems: 'center', justifyContent: 'center',
+    },
+    modeIcon: {
+        width: 56, height: 56, borderRadius: BorderRadius.lg,
+        alignItems: 'center', justifyContent: 'center',
+    },
+    modeEmoji: { fontSize: 28 },
+    modeText: { flex: 1, gap: 3 },
+    modeTitle: {
+        fontSize: FontSize.lg, fontWeight: '800', color: Colors.textPrimary,
+    },
+    modeSubtitle: {
+        fontSize: FontSize.xs, fontWeight: '700',
+        color: Colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8,
+    },
+    modeDesc: {
+        fontSize: FontSize.sm, color: Colors.textSecondary,
+        lineHeight: 20, marginTop: Spacing.xs,
+    },
+    bottomBar: {
+        paddingHorizontal: Spacing.lg, paddingVertical: Spacing.lg,
+        borderTopWidth: 1, borderTopColor: Colors.border,
+        backgroundColor: Colors.background,
+    },
+    confirmBtn: {
+        backgroundColor: Colors.primary,
+        borderRadius: BorderRadius.lg,
+        paddingVertical: Spacing.md,
+        paddingHorizontal: Spacing.lg,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: Spacing.sm,
+        ...Shadow.md,
+    },
+    confirmBtnDisabled: { opacity: 0.35 },
+    confirmText: {
+        fontSize: FontSize.md, fontWeight: '700', color: Colors.textPrimary, flex: 1,
+        textAlign: 'center',
+    },
+});
