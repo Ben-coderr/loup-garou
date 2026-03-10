@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -10,12 +10,13 @@ import { ROLE_MAP } from '../../data/roles';
 import { Button } from '../../components/ui/Button';
 import { saveSession } from '../../db/database';
 import { generateId } from '../../utils/gameLogic';
+import { getRoleImage } from '../../constants/roleImages';
 
 export default function VictoryScreen() {
     const router = useRouter();
     const {
-        players, assignedRoles, winningFaction, currentRound,
-        startedAt, endedAt, newGameSamePlayers, resetGame,
+        players, assignedRoles, winningFaction, winnerRoleId, currentRound,
+        startedAt, endedAt, newGameSamePlayers, resetGame, gameMode,
     } = useGameStore();
 
     const scaleAnim = useRef(new Animated.Value(0)).current;
@@ -48,22 +49,39 @@ export default function VictoryScreen() {
             roundCount: currentRound,
             duration,
             winner: winningFaction || 'villager',
+            gameMode,
             players: players.map(p => ({
                 name: p.name,
                 roleId: assignedRoles[p.id] || 'villager',
                 survived: p.isAlive,
                 wasMayor: p.isMayor,
+                wasInfected: p.isInfected,
+                wasCharmed: p.isCharmed,
             })),
         }).catch(console.error);
     }, []);
 
-    const isWerewolvesWin = winningFaction === 'werewolf';
-    const winColor = isWerewolvesWin ? Colors.werewolf : Colors.villager;
-    const winIcon = isWerewolvesWin ? 'moon' : 'sunny';
-    const winText = isWerewolvesWin ? 'Werewolves Win!' : 'Village Wins!';
-    const winDesc = isWerewolvesWin
-        ? 'The werewolves have devoured enough villagers to take over the village.'
-        : 'The villagers have identified and eliminated all the werewolves!';
+    let winColor = Colors.villager;
+    let winIcon = 'sunny';
+    let winText = 'Le Village Gagne !';
+    let winDesc = 'Les villageois ont identifié et éliminé tous les Loups-Garous !';
+
+    if (winningFaction === 'werewolf') {
+        winColor = Colors.werewolf;
+        winIcon = 'moon';
+        winText = 'Les Loups-Garous Gagnent !';
+        winDesc = 'Les Loups-Garous ont dévoré assez de villageois pour prendre le contrôle.';
+    } else if (winningFaction === 'solo' && winnerRoleId === 'loup_blanc') {
+        winColor = Colors.accent;
+        winIcon = 'skull';
+        winText = 'Le Loup Blanc Gagne !';
+        winDesc = 'Le Loup Blanc a éliminé tous les autres joueurs et règne en maître suprême.';
+    } else if (winningFaction === 'solo' && winnerRoleId === 'joueur_de_flute') {
+        winColor = Colors.lover;
+        winIcon = 'musical-notes';
+        winText = 'Le Joueur de Flûte Gagne !';
+        winDesc = 'Le Joueur de Flûte a envoûté tout le village. Sa mélodie contrôle tout le monde.';
+    }
 
     return (
         <SafeAreaView style={styles.container}>
@@ -81,17 +99,18 @@ export default function VictoryScreen() {
 
                     {/* Role Reveal */}
                     <View style={styles.revealSection}>
-                        <Text style={styles.revealTitle}>Full Role Reveal</Text>
+                        <Text style={styles.revealTitle}>Révélation des Rôles</Text>
                         {players.map(player => {
                             const role = ROLE_MAP[assignedRoles[player.id]];
                             const factionColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.accent : Colors.villager;
                             return (
                                 <View key={player.id} style={styles.revealRow}>
                                     <View style={[styles.statusDot, { backgroundColor: player.isAlive ? Colors.alive : Colors.dead }]} />
+                                    <Image source={getRoleImage(role?.id, role?.faction === 'werewolf' ? 'wolf' : 'village')} style={styles.revealRoleImage} />
                                     <Text style={[styles.revealName, !player.isAlive && styles.deadName]}>{player.name}</Text>
                                     <View style={[styles.revealBadge, { backgroundColor: factionColor + '20' }]}>
                                         <Ionicons name={role?.icon as any || 'person'} size={14} color={factionColor} />
-                                        <Text style={[styles.revealRole, { color: factionColor }]}>{role?.name || 'Unknown'}</Text>
+                                        <Text style={[styles.revealRole, { color: factionColor }]}>{role?.name || 'Inconnu'}</Text>
                                     </View>
                                 </View>
                             );
@@ -102,15 +121,15 @@ export default function VictoryScreen() {
                     <View style={styles.statsRow}>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{currentRound}</Text>
-                            <Text style={styles.statLabel}>Rounds</Text>
+                            <Text style={styles.statLabel}>Tours</Text>
                         </View>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{players.length}</Text>
-                            <Text style={styles.statLabel}>Players</Text>
+                            <Text style={styles.statLabel}>Joueurs</Text>
                         </View>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{players.filter(p => p.isAlive).length}</Text>
-                            <Text style={styles.statLabel}>Survived</Text>
+                            <Text style={styles.statLabel}>Survivants</Text>
                         </View>
                     </View>
                 </Animated.View>
@@ -230,6 +249,11 @@ const styles = StyleSheet.create({
     revealRole: {
         fontSize: FontSize.xs,
         fontWeight: '700',
+    },
+    revealRoleImage: {
+        width: 28,
+        height: 28,
+        borderRadius: 4,
     },
     statsRow: {
         flexDirection: 'row',
