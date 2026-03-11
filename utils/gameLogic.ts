@@ -21,14 +21,14 @@ export function autoBalance(playerCount: number, difficulty: Difficulty): RoleAl
         if (playerCount >= 8 && assigned < playerCount) { result.push({ roleId: 'witch', count: 1 }); assigned++; }
         if (playerCount >= 10 && assigned < playerCount) { result.push({ roleId: 'hunter', count: 1 }); assigned++; }
     } else if (difficulty === 'standard') {
-        const standardRoles = ['witch', 'hunter', 'cupid', 'bodyguard', 'little_girl'];
+        const standardRoles = ['witch', 'hunter', 'cupid', 'salvateur', 'little_girl'];
         for (const roleId of standardRoles) {
             if (assigned >= playerCount) break;
             result.push({ roleId, count: 1 });
             assigned++;
         }
     } else {
-        const expertRoles = ['witch', 'hunter', 'cupid', 'bodyguard', 'little_girl', 'fox', 'elder', 'thief', 'wild_child', 'pied_piper', 'corbeau', 'joueur_de_flute'];
+        const expertRoles = ['witch', 'hunter', 'cupid', 'salvateur', 'little_girl', 'fox', 'ancien', 'voleur', 'wild_child', 'corbeau', 'joueur_de_flute'];
         for (const roleId of expertRoles) {
             if (assigned >= playerCount) break;
             result.push({ roleId, count: 1 });

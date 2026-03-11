@@ -22,6 +22,7 @@ import {
     generateId,
 } from '../utils/gameLogic';
 import { ROLE_MAP } from '../data/roles';
+import { useSettingsStore } from './settingsStore';
 
 // ──────────────────────────────────────
 // Default player factory
@@ -78,6 +79,9 @@ const initialState: GameState = {
     undoStack: [],
     winningFaction: null,
     winnerRoleId: null,
+    pendingEliminationReveals: [],
+    pendingHunterKill: null,
+    voyanteInspections: {},
 };
 
 // ──────────────────────────────────────
@@ -140,6 +144,9 @@ interface GameActions {
     undo: () => void;
     addEvent: (event: Omit<GameEvent, 'id' | 'timestamp'>) => void;
     checkAndHandleVictory: () => Faction | null;
+    shiftEliminationReveal: () => void;
+    clearHunterKill: () => void;
+    addVoyanteInspection: (playerId: string, roleId: string) => void;
 
     // Reset
     resetGame: () => void;
@@ -164,6 +171,8 @@ function takeSnapshot(state: GameState): GameSnapshot {
         charmedPlayers: [...state.charmedPlayers],
         grandMechantLoupEnabled: state.grandMechantLoupEnabled,
         salvageurLastProtected: state.salvageurLastProtected,
+        pendingEliminationReveals: [...state.pendingEliminationReveals],
+        pendingHunterKill: state.pendingHunterKill,
     };
 }
 
@@ -284,7 +293,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
                 if (roleId === 'elder' || roleId === 'ancien') {
                     get().hitElder(state.werewolfVictimId);
                 } else {
-                    get().eliminatePlayer(state.werewolfVictimId, 'night', false);
+                    get().eliminatePlayer(state.werewolfVictimId, 'night', true);
                 }
             }
         }
@@ -292,7 +301,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (state.secondKillTargetId) {
             const victim2 = state.players.find(p => p.id === state.secondKillTargetId && p.isAlive);
             if (victim2) {
-                get().eliminatePlayer(state.secondKillTargetId, 'night', false);
+                get().eliminatePlayer(state.secondKillTargetId, 'night', true);
                 get().addEvent({
                     round: state.currentRound,
                     phase: 'night',
@@ -358,7 +367,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
                 poisonCharges: Math.max(0, s.witchPotions.poisonCharges - 1),
             },
         }));
-        get().eliminatePlayer(targetId, 'night', false);
+        get().eliminatePlayer(targetId, 'night', true);
     },
 
     setLovers: (p1: string, p2: string) => {
@@ -453,7 +462,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     triggerWhiteWolfKill: (playerId: string) => {
         const state = get();
         const player = state.players.find(p => p.id === playerId);
-        get().eliminatePlayer(playerId, 'night', false);
+        get().eliminatePlayer(playerId, 'night', true);
         get().addEvent({
             round: state.currentRound,
             phase: 'night',
@@ -518,6 +527,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
         }));
 
         const role = state.assignedRoles[playerId];
+        if (revealRole) {
+            set(s => ({
+                pendingEliminationReveals: [...s.pendingEliminationReveals, playerId],
+            }));
+        }
+
+        if (role === 'hunter' || role === 'chasseur') {
+            set({ pendingHunterKill: playerId });
+        }
+
         get().addEvent({
             round: state.currentRound,
             phase: phase === 'night' ? 'night' : 'day',
@@ -559,6 +578,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
                         playerId: otherLoverId,
                         isPublic: true,
                     });
+                    if (revealRole) {
+                        set(s => ({
+                            pendingEliminationReveals: [...s.pendingEliminationReveals, otherLoverId],
+                        }));
+                    }
+                    const otherRole = state.assignedRoles[otherLoverId];
+                    if (otherRole === 'hunter' || otherRole === 'chasseur') {
+                        set(s => ({ pendingHunterKill: otherLoverId }));
+                    }
                 }
             }
         }
@@ -566,6 +594,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (state.mayorId === playerId) {
             set({ mayorId: null });
         }
+
+        get().checkAndHandleVictory();
     },
 
     setMayor: (playerId: string) => {
@@ -634,7 +664,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
             });
         } else {
             // No lives left — eliminate normally
-            get().eliminatePlayer(playerId, 'night', false);
+            get().eliminatePlayer(playerId, 'night', true);
         }
     },
 
@@ -680,6 +710,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
             charmedPlayers: snapshot.charmedPlayers,
             grandMechantLoupEnabled: snapshot.grandMechantLoupEnabled,
             salvageurLastProtected: snapshot.salvageurLastProtected,
+            pendingEliminationReveals: [...snapshot.pendingEliminationReveals],
+            pendingHunterKill: snapshot.pendingHunterKill,
             undoStack: undoStack.slice(0, -1),
         });
     },
@@ -711,14 +743,35 @@ export const useGameStore = create<GameStore>((set, get) => ({
         return result?.faction ?? null;
     },
 
+    shiftEliminationReveal: () => {
+        set(s => ({
+            pendingEliminationReveals: s.pendingEliminationReveals.slice(1),
+        }));
+    },
+
+    clearHunterKill: () => {
+        set({ pendingHunterKill: null });
+    },
+
+    addVoyanteInspection: (playerId: string, roleId: string) => {
+        set(s => ({
+            voyanteInspections: { ...s.voyanteInspections, [playerId]: roleId },
+        }));
+    },
+
     // ─── RESET ───
 
     resetGame: () => {
-        set({ ...initialState });
+        const { sorcierePots } = useSettingsStore.getState();
+        set({ 
+            ...initialState,
+            witchPotions: { healUsed: false, poisonUsed: false, healCharges: sorcierePots.heal, poisonCharges: sorcierePots.poison }
+        });
     },
 
     newGameSamePlayers: () => {
         const { players } = get();
+        const { sorcierePots } = useSettingsStore.getState();
         const resetPlayers = players.map(p => ({
             ...p,
             isAlive: true,
@@ -739,6 +792,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
             ...initialState,
             players: resetPlayers,
             playerCount: resetPlayers.length,
+            witchPotions: { healUsed: false, poisonUsed: false, healCharges: sorcierePots.heal, poisonCharges: sorcierePots.poison },
+            pendingEliminationReveals: [],
+            pendingHunterKill: null,
+            winningFaction: null,
+            winnerRoleId: null,
+            voyanteInspections: {},
         });
     },
 }));

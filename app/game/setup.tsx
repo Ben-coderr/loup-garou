@@ -3,6 +3,7 @@ import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, Keyboard
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from '../../components/ui/Button';
@@ -10,11 +11,13 @@ import { PlayerCard } from '../../components/game/PlayerCard';
 import { FactionCounter } from '../../components/game/FactionCounter';
 import { calculateFactionCounts } from '../../utils/gameLogic';
 import { SELECTABLE_ROLES } from '../../data/roles';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 const CHARGE_OPTIONS = [0, 1, 2, 3, 4];
 
 export default function SetupScreen() {
     const router = useRouter();
+    const { t, isRTL } = useTranslation();
     const {
         players, addPlayer, removePlayer, selectedRoles, assignedRoles,
         witchPotions, setWitchCharges,
@@ -32,7 +35,7 @@ export default function SetupScreen() {
         if (!isNaN(num) && num > 0 && num <= 40) {
             const startIdx = players.length;
             for (let i = 0; i < Math.min(num, 40 - startIdx); i++) {
-                addPlayer(`Joueur ${startIdx + i + 1}`);
+                addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
             }
         } else if (players.length < 40) {
             addPlayer(input);
@@ -57,16 +60,16 @@ export default function SetupScreen() {
     const roleOptions = SELECTABLE_ROLES.filter(r => r.id !== 'voleur' && r.id !== 'thief');
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
                     <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
                 </TouchableOpacity>
                 <View style={styles.headerTextBlock}>
-                    <Text style={styles.headerTitle}>Roster des Joueurs</Text>
+                    <Text style={styles.headerTitle}>{t('setup.title')}</Text>
                     <Text style={styles.headerSubtitle}>
-                        {gameMode === 'physical' ? 'Cartes Physiques' : 'Tout Numérique'} · {players.length} joueur{players.length !== 1 ? 's' : ''}
+                        {gameMode === 'physical' ? t('setup.subtitle_physical') : t('setup.subtitle_digital')} · {t('setup.players_count', { count: players.length })}
                     </Text>
                 </View>
                 <View style={styles.countBadge}>
@@ -80,8 +83,8 @@ export default function SetupScreen() {
                     <View style={styles.inputContainer}>
                         <Ionicons name="person-add" size={20} color={Colors.textMuted} />
                         <TextInput
-                            style={styles.input}
-                            placeholder="Nom / Nombre pour générer auto..."
+                            style={[styles.input, isRTL && { textAlign: 'right' }]}
+                            placeholder={t('setup.input_placeholder')}
                             placeholderTextColor={Colors.textMuted}
                             value={nameInput}
                             onChangeText={setNameInput}
@@ -98,6 +101,36 @@ export default function SetupScreen() {
                         activeOpacity={0.7}
                     >
                         <Ionicons name="add" size={28} color={Colors.textPrimary} />
+                    </TouchableOpacity>
+                </View>
+
+                {/* Quick Generate Row */}
+                <View style={{flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm, paddingHorizontal: Spacing.xl}}>
+                    <TouchableOpacity
+                        style={{flex: 1, backgroundColor: Colors.surface, padding: 12, borderRadius: BorderRadius.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.border}}
+                        onPress={() => {
+                            const count = 5;
+                            const startIdx = players.length;
+                            for (let i = 0; i < Math.min(count, 40 - startIdx); i++) {
+                                addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
+                            }
+                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                        }}
+                    >
+                        <Text style={{color: Colors.textSecondary, fontWeight: '600'}}>+5 Joueurs</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={{flex: 1, backgroundColor: Colors.surface, padding: 12, borderRadius: BorderRadius.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.border}}
+                        onPress={() => {
+                            const count = 10;
+                            const startIdx = players.length;
+                            for (let i = 0; i < Math.min(count, 40 - startIdx); i++) {
+                                addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
+                            }
+                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                        }}
+                    >
+                        <Text style={{color: Colors.textSecondary, fontWeight: '600'}}>+10 Joueurs</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -120,7 +153,7 @@ export default function SetupScreen() {
                         activeOpacity={0.8}
                     >
                         <Ionicons name="settings" size={18} color={Colors.accent} />
-                        <Text style={styles.configBannerText}>Configuration de session</Text>
+                        <Text style={styles.configBannerText}>{t('setup.config_session')}</Text>
                         <Ionicons name={showConfig ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
                     </TouchableOpacity>
                 )}
@@ -130,9 +163,9 @@ export default function SetupScreen() {
                         {/* Sorcière Charges */}
                         {hasWitch && (
                             <View style={styles.configSection}>
-                                <Text style={styles.configTitle}>🧪 Sorcière — Charges de Potions</Text>
+                                <Text style={styles.configTitle}>{t('setup.witch_charges')}</Text>
                                 <View style={styles.chargeRow}>
-                                    <Text style={styles.chargeLabel}>Vie</Text>
+                                    <Text style={styles.chargeLabel}>{t('setup.heal_label')}</Text>
                                     <View style={styles.chargeOptions}>
                                         {CHARGE_OPTIONS.map(n => (
                                             <TouchableOpacity
@@ -147,7 +180,7 @@ export default function SetupScreen() {
                                     </View>
                                 </View>
                                 <View style={styles.chargeRow}>
-                                    <Text style={styles.chargeLabel}>Mort</Text>
+                                    <Text style={styles.chargeLabel}>{t('setup.poison_label')}</Text>
                                     <View style={styles.chargeOptions}>
                                         {CHARGE_OPTIONS.map(n => (
                                             <TouchableOpacity
@@ -167,10 +200,10 @@ export default function SetupScreen() {
                         {/* Voleur Spare Cards */}
                         {hasVoleur && (
                             <View style={styles.configSection}>
-                                <Text style={styles.configTitle}>🎭 Voleur — 2 Cartes Supplémentaires</Text>
+                                <Text style={styles.configTitle}>{t('setup.thief_spares')}</Text>
                                 {[
-                                    { label: 'Carte 1', val: spareSlot1, set: (v: string) => { setSpareSlot1(v); setVoleurSpareCards([v, spareSlot2]); } },
-                                    { label: 'Carte 2', val: spareSlot2, set: (v: string) => { setSpareSlot2(v); setVoleurSpareCards([spareSlot1, v]); } },
+                                    { label: t('setup.card_1'), val: spareSlot1, set: (v: string) => { setSpareSlot1(v); setVoleurSpareCards([v, spareSlot2]); } },
+                                    { label: t('setup.card_2'), val: spareSlot2, set: (v: string) => { setSpareSlot2(v); setVoleurSpareCards([spareSlot1, v]); } },
                                 ].map(slot => (
                                     <View key={slot.label} style={styles.spareRow}>
                                         <Text style={styles.spareLabel}>{slot.label}</Text>
@@ -183,7 +216,7 @@ export default function SetupScreen() {
                                                     activeOpacity={0.7}
                                                 >
                                                     <Text style={[styles.sparePillText, slot.val === r.id && styles.sparePillTextActive]}>
-                                                        {r.name}
+                                                        {t(`roles.${r.id}.name` as TranslationKey)}
                                                     </Text>
                                                 </TouchableOpacity>
                                             ))}
@@ -221,8 +254,8 @@ export default function SetupScreen() {
                     ListEmptyComponent={
                         <View style={styles.emptyState}>
                             <Ionicons name="people-outline" size={64} color={Colors.textMuted} />
-                            <Text style={styles.emptyTitle}>Aucun joueur</Text>
-                            <Text style={styles.emptyDesc}>Ajoutez au moins 4 joueurs pour commencer</Text>
+                            <Text style={styles.emptyTitle}>{t('setup.no_players')}</Text>
+                            <Text style={styles.emptyDesc}>{t('setup.add_min_4')}</Text>
                         </View>
                     }
                 />
@@ -230,7 +263,7 @@ export default function SetupScreen() {
                 {/* Bottom CTA */}
                 <View style={styles.bottomBar}>
                     <Button
-                        title={`Choisir les Rôles (${players.length} joueurs)`}
+                        title={canProceed ? t('setup.assign_roles', { count: players.length }) : t('setup.need_roles')}
                         onPress={() => router.push('/game/roles')}
                         variant="primary"
                         size="lg"
@@ -239,7 +272,7 @@ export default function SetupScreen() {
                         icon={<Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />}
                     />
                     {!canProceed && (
-                        <Text style={styles.minWarning}>Minimum 4 joueurs requis</Text>
+                        <Text style={styles.minWarning}>{t('setup.need_roles')}</Text>
                     )}
                 </View>
             </KeyboardAvoidingView>

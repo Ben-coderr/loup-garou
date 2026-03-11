@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
+import { useTranslation } from '../../hooks/useTranslation';
 import { calculateFactionCounts } from '../../utils/gameLogic';
 import { PlayerCard } from '../../components/game/PlayerCard';
 import { FactionCounter } from '../../components/game/FactionCounter';
@@ -15,6 +16,7 @@ import { ConfirmModal } from '../../components/ui/ConfirmModal';
 
 export default function DashboardScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const {
         players, assignedRoles, currentPhase, currentRound,
         events, lovers, mayorId, undo, undoStack,
@@ -30,12 +32,12 @@ export default function DashboardScreen() {
     );
 
     const phaseLabel = currentPhase === 'night'
-        ? `🌙 Night ${currentRound}`
+        ? t('dashboard.night_phase', { round: currentRound })
         : currentPhase === 'day' || currentPhase === 'vote'
-            ? `☀️ Day ${currentRound}`
+            ? t('dashboard.day_phase', { round: currentRound })
             : currentPhase === 'victory'
-                ? '🏆 Game Over'
-                : '⚙️ Setup';
+                ? t('dashboard.game_over')
+                : t('dashboard.setup');
 
     return (
         <SafeAreaView style={styles.container}>
@@ -45,7 +47,7 @@ export default function DashboardScreen() {
                     <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
                 </TouchableOpacity>
                 <View>
-                    <Text style={styles.headerTitle}>Dashboard</Text>
+                    <Text style={styles.headerTitle}>{t('dashboard.title')}</Text>
                     <Text style={styles.headerSubtitle}>{phaseLabel}</Text>
                 </View>
                 <View style={styles.headerActions}>
@@ -79,9 +81,9 @@ export default function DashboardScreen() {
                 {/* Player Grid */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>Players</Text>
+                        <Text style={styles.sectionTitle}>{t('dashboard.players')}</Text>
                         <Text style={styles.sectionMeta}>
-                            {players.filter(p => p.isAlive).length} alive / {players.length} total
+                            {t('dashboard.alive_count', { alive: players.filter(p => p.isAlive).length, total: players.length })}
                         </Text>
                     </View>
                     <View style={styles.playerGrid}>
@@ -107,35 +109,35 @@ export default function DashboardScreen() {
                             />
                         ))}
                     </View>
-                    <Text style={styles.hint}>Appuyez pour assigner le Maire · Maintenez enfoncé pour options</Text>
+                    <Text style={styles.hint}>{t('dashboard.mayor_hint')}</Text>
                 </View>
 
                 {/* Badge Legend */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Légende des Statuts</Text>
+                    <Text style={styles.sectionTitle}>{t('dashboard.status_legend')}</Text>
                     <View style={styles.legendGrid}>
-                        <View style={styles.legendRow}><Ionicons name="shield-checkmark" size={14} color={Colors.alive} /><Text style={styles.legendItem}>Protégé</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="bug" size={14} color={Colors.werewolf} /><Text style={styles.legendItem}>Infecté</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="flash" size={14} color={Colors.warning} /><Text style={styles.legendItem}>Corbeau</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="musical-notes" size={14} color={Colors.lover} /><Text style={styles.legendItem}>Envoûté</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="ban" size={14} color={Colors.deadRed} /><Text style={styles.legendItem}>Pas de vote</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="star" size={14} color={Colors.mayor} /><Text style={styles.legendItem}>Maire</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="shield-checkmark" size={14} color={Colors.alive} /><Text style={styles.legendItem}>{t('dashboard.status_protected')}</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="bug" size={14} color={Colors.werewolf} /><Text style={styles.legendItem}>{t('dashboard.status_infected')}</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="flash" size={14} color={Colors.warning} /><Text style={styles.legendItem}>{t('dashboard.status_raven')}</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="musical-notes" size={14} color={Colors.lover} /><Text style={styles.legendItem}>{t('dashboard.status_charmed')}</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="ban" size={14} color={Colors.deadRed} /><Text style={styles.legendItem}>{t('dashboard.status_no_vote')}</Text></View>
+                        <View style={styles.legendRow}><Ionicons name="star" size={14} color={Colors.mayor} /><Text style={styles.legendItem}>{t('dashboard.status_mayor')}</Text></View>
                     </View>
                 </View>
 
                 {/* Event Log */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Event Log</Text>
+                    <Text style={styles.sectionTitle}>{t('dashboard.event_log')}</Text>
                     <EventLog events={events} maxHeight={400} />
                 </View>
 
                 {/* Game Controls */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Actions</Text>
+                    <Text style={styles.sectionTitle}>{t('dashboard.actions')}</Text>
                     <View style={styles.actionsRow}>
                         {currentPhase === 'night' && (
                             <Button
-                                title="Night Phase"
+                                title={t('dashboard.go_night')}
                                 onPress={() => router.push('/game/night')}
                                 variant="secondary"
                                 size="md"
@@ -145,7 +147,7 @@ export default function DashboardScreen() {
                         )}
                         {(currentPhase === 'day' || currentPhase === 'vote') && (
                             <Button
-                                title="Day Phase"
+                                title={t('dashboard.go_day')}
                                 onPress={() => router.push('/game/day')}
                                 variant="secondary"
                                 size="md"
@@ -154,7 +156,7 @@ export default function DashboardScreen() {
                             />
                         )}
                         <Button
-                            title="End Game"
+                            title={t('dashboard.end_game')}
                             onPress={() => setShowEndConfirm(true)}
                             variant="danger"
                             size="md"
@@ -168,9 +170,9 @@ export default function DashboardScreen() {
             {/* End Game Confirmation */}
             <ConfirmModal
                 visible={showEndConfirm}
-                title="End Game?"
-                message="Are you sure you want to end this game? This cannot be undone."
-                confirmText="End Game"
+                title={t('dashboard.end_game_title')}
+                message={t('dashboard.end_game_msg')}
+                confirmText={t('dashboard.end_game')}
                 variant="danger"
                 onConfirm={() => {
                     setShowEndConfirm(false);

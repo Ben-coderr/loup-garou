@@ -1,0 +1,222 @@
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Modal, Animated, Easing, Image, ScrollView } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
+import { useGameStore } from '../../store/gameStore';
+import { ROLE_MAP } from '../../data/roles';
+import { getRoleImage } from '../../constants/roleImages';
+import { Button } from '../ui/Button';
+import { PlayerCard } from './PlayerCard';
+import * as Haptics from 'expo-haptics';
+
+export function GameOverlays() {
+    const {
+        players, assignedRoles, pendingEliminationReveals, pendingHunterKill,
+        shiftEliminationReveal, clearHunterKill, eliminatePlayer
+    } = useGameStore();
+
+    // ─── ELIMINATION REVEAL ───
+    const currentRevealId = (pendingEliminationReveals || [])[0];
+    const currentRevealPlayer = currentRevealId ? players.find(p => p.id === currentRevealId) : null;
+    const currentRevealRole = (currentRevealPlayer && assignedRoles) ? ROLE_MAP[assignedRoles[currentRevealPlayer.id]] : null;
+
+    const scaleAnim = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        if (currentRevealId) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Animated.spring(scaleAnim, {
+                toValue: 1,
+                tension: 50,
+                friction: 5,
+                useNativeDriver: true,
+            }).start();
+        } else {
+            scaleAnim.setValue(0);
+        }
+    }, [currentRevealId]);
+
+    const handleDismissReveal = () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Animated.timing(scaleAnim, {
+            toValue: 0,
+            duration: 200,
+            easing: Easing.ease,
+            useNativeDriver: true,
+        }).start(() => {
+            shiftEliminationReveal();
+        });
+    };
+
+    // ─── HUNTER KILL ───
+    const hunterPlayer = pendingHunterKill ? players.find(p => p.id === pendingHunterKill) : null;
+    const [hunterTarget, setHunterTarget] = React.useState<string | null>(null);
+
+    const handleConfirmHunterKill = () => {
+        if (!hunterTarget) return;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        eliminatePlayer(hunterTarget, 'day', true); // Kill target and reveal their role instantly
+        clearHunterKill();
+        setHunterTarget(null);
+    };
+
+    return (
+        <>
+            {/* Elimination Modal */}
+            <Modal transparent visible={!!currentRevealId} animationType="fade">
+                <View style={styles.overlayCentered}>
+                    <Animated.View style={[styles.modalCard, { transform: [{ scale: scaleAnim }] }]}>
+                        <View style={[styles.iconCircle, { backgroundColor: Colors.dead + '20' }]}>
+                            <Ionicons name="skull" size={48} color={Colors.dead} />
+                        </View>
+                        <Text style={styles.modalTitle}>Joueur Éliminé</Text>
+                        <Text style={styles.playerName}>{currentRevealPlayer?.name} est mort(e).</Text>
+                        
+                        <View style={[styles.roleRevealBox, { borderColor: currentRevealRole?.faction === 'werewolf' ? Colors.werewolf : currentRevealRole?.faction === 'solo' ? Colors.accent : Colors.villager }]}>
+                            <Image 
+                                source={getRoleImage(currentRevealRole?.id, currentRevealRole?.faction === 'werewolf' ? 'wolf' : 'village')} 
+                                style={styles.roleImage} 
+                            />
+                            <Text style={styles.roleName}>{currentRevealRole?.name}</Text>
+                        </View>
+
+                        <Button title="Continuer" onPress={handleDismissReveal} variant="primary" size="lg" fullWidth style={{marginTop: Spacing.xl}} />
+                    </Animated.View>
+                </View>
+            </Modal>
+
+            {/* Hunter Kill Modal (Shows ONLY if no elimination reveals are in queue) */}
+            <Modal transparent visible={!!pendingHunterKill && !currentRevealId} animationType="slide">
+                <View style={styles.overlayFullScreen}>
+                    <View style={styles.hunterHeader}>
+                        <Ionicons name="locate" size={40} color={Colors.primary} />
+                        <Text style={styles.hunterTitle}>Le Chasseur Tire !</Text>
+                        <Text style={styles.hunterSubtitle}>
+                            {hunterPlayer?.name} a été éliminé(e) et doit emporter quelqu'un dans sa tombe.
+                        </Text>
+                    </View>
+
+                    <ScrollView contentContainerStyle={styles.hunterGrid} showsVerticalScrollIndicator={false}>
+                        {players.filter(p => p.isAlive).map(player => (
+                            <PlayerCard
+                                key={player.id}
+                                player={player}
+                                selected={hunterTarget === player.id}
+                                onPress={() => {
+                                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                    setHunterTarget(player.id);
+                                }}
+                            />
+                        ))}
+                    </ScrollView>
+
+                    <View style={styles.hunterFooter}>
+                        <Button 
+                            title="Abattre ce Joueur" 
+                            onPress={handleConfirmHunterKill} 
+                            variant="primary" 
+                            size="lg" 
+                            fullWidth 
+                            disabled={!hunterTarget}
+                            icon={<Ionicons name="flash" size={20} color={Colors.textPrimary} />}
+                        />
+                    </View>
+                </View>
+            </Modal>
+        </>
+    );
+}
+
+const styles = StyleSheet.create({
+    overlayCentered: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.85)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: Spacing.xl,
+    },
+    overlayFullScreen: {
+        flex: 1,
+        backgroundColor: Colors.background,
+        paddingTop: 60,
+    },
+    modalCard: {
+        backgroundColor: Colors.surfaceElevated,
+        width: '100%',
+        borderRadius: BorderRadius.xl,
+        padding: Spacing.xl,
+        alignItems: 'center',
+        ...Shadow.md,
+    },
+    iconCircle: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: Spacing.lg,
+    },
+    modalTitle: {
+        fontSize: FontSize.lg,
+        color: Colors.textSecondary,
+        textTransform: 'uppercase',
+        letterSpacing: 2,
+        marginBottom: Spacing.sm,
+    },
+    playerName: {
+        fontSize: 32,
+        fontWeight: '900',
+        color: Colors.textPrimary,
+        marginBottom: Spacing.lg,
+        textAlign: 'center',
+    },
+    roleRevealBox: {
+        alignItems: 'center',
+        padding: Spacing.lg,
+        borderWidth: 2,
+        borderRadius: BorderRadius.lg,
+        backgroundColor: Colors.surface,
+        width: '100%',
+        gap: Spacing.sm,
+    },
+    roleImage: {
+        width: 100,
+        height: 100,
+        borderRadius: 12,
+    },
+    roleName: {
+        fontSize: FontSize.xl,
+        fontWeight: 'bold',
+        color: Colors.textPrimary,
+        textAlign: 'center',
+    },
+    hunterHeader: {
+        alignItems: 'center',
+        paddingHorizontal: Spacing.xl,
+        marginBottom: Spacing.lg,
+    },
+    hunterTitle: {
+        fontSize: 36,
+        fontWeight: '900',
+        color: Colors.primary,
+        marginTop: Spacing.sm,
+        marginBottom: Spacing.xs,
+        textAlign: 'center',
+    },
+    hunterSubtitle: {
+        fontSize: FontSize.md,
+        color: Colors.textSecondary,
+        textAlign: 'center',
+        lineHeight: 22,
+    },
+    hunterGrid: {
+        paddingHorizontal: Spacing.lg,
+        paddingBottom: 40,
+    },
+    hunterFooter: {
+        padding: Spacing.xl,
+        backgroundColor: Colors.surfaceElevated,
+        borderTopWidth: 1,
+        borderColor: Colors.border,
+    },
+});

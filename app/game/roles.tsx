@@ -11,9 +11,11 @@ import { autoBalance } from '../../utils/gameLogic';
 import { Button } from '../../components/ui/Button';
 import { Difficulty } from '../../types';
 import { getRoleImage } from '../../constants/roleImages';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function RolesScreen() {
     const router = useRouter();
+    const { t, isRTL } = useTranslation();
     const { players, selectedRoles, setSelectedRoles, setDifficulty, difficulty } = useGameStore();
     const [localRoles, setLocalRoles] = useState<string[]>(selectedRoles);
     const [currentDifficulty, setCurrentDifficulty] = useState<Difficulty>(difficulty);
@@ -69,9 +71,9 @@ export default function RolesScreen() {
     };
 
     const difficulties: { key: Difficulty; label: string; icon: string }[] = [
-        { key: 'beginner', label: 'Beginner', icon: 'leaf' },
-        { key: 'standard', label: 'Standard', icon: 'flash' },
-        { key: 'expert', label: 'Expert', icon: 'skull' },
+        { key: 'beginner', label: t('roles_setup.diff_beginner'), icon: 'leaf' },
+        { key: 'standard', label: t('roles_setup.diff_standard'), icon: 'flash' },
+        { key: 'expert', label: t('roles_setup.diff_expert'), icon: 'skull' },
     ];
 
     const renderRole = ({ item }: { item: typeof SELECTABLE_ROLES[0] }) => {
@@ -87,9 +89,9 @@ export default function RolesScreen() {
                     resizeMode="cover"
                 />
                 <View style={styles.roleInfo}>
-                    <Text style={styles.roleName}>{item.name}</Text>
+                    <Text style={styles.roleName}>{t(`roles.${item.id}.name` as TranslationKey)}</Text>
                     <Text style={[styles.roleFaction, { color: factionColor }]}>
-                        {item.faction.charAt(0).toUpperCase() + item.faction.slice(1)}
+                        {item.faction === 'werewolf' ? t('roles_setup.faction_werewolf') : item.faction === 'solo' ? t('roles_setup.faction_solo') : t('roles_setup.faction_villager')}
                     </Text>
                 </View>
                 <View style={styles.roleControls}>
@@ -114,15 +116,15 @@ export default function RolesScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
                     <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
                 </TouchableOpacity>
-                <View>
-                    <Text style={styles.headerTitle}>Select Roles</Text>
-                    <Text style={styles.headerSubtitle}>{totalSelected}/{playerCount} roles assigned</Text>
+                <View style={isRTL ? { alignItems: 'flex-end' } : {}}>
+                    <Text style={styles.headerTitle}>{t('roles_setup.title')}</Text>
+                    <Text style={styles.headerSubtitle}>{t('roles_setup.assigned', { selected: totalSelected, total: playerCount })}</Text>
                 </View>
                 <View style={[styles.countBadge, isBalanced && styles.countBadgeOk]}>
                     <Text style={[styles.countText, isBalanced && styles.countTextOk]}>
@@ -160,12 +162,12 @@ export default function RolesScreen() {
                 {!isBalanced && (
                     <Text style={styles.warningText}>
                         {totalSelected < playerCount
-                            ? `Need ${playerCount - totalSelected} more role${playerCount - totalSelected > 1 ? 's' : ''}`
-                            : `${totalSelected - playerCount} too many roles`}
+                            ? t('roles_setup.need_more', { count: playerCount - totalSelected })
+                            : t('roles_setup.too_many', { count: totalSelected - playerCount })}
                     </Text>
                 )}
                 <Button
-                    title="Assign Roles"
+                    title={t('roles_setup.assign_btn')}
                     onPress={handleProceed}
                     variant="primary"
                     size="lg"

@@ -5,10 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
+import { useTranslation } from '../../hooks/useTranslation';
 import { Button } from '../../components/ui/Button';
 
 export default function PlayScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const { currentPhase, players } = useGameStore();
     const hasActiveGame = currentPhase !== 'setup' && currentPhase !== 'victory';
 
@@ -16,9 +18,9 @@ export default function PlayScreen() {
         <SafeAreaView style={styles.container}>
             {/* Header */}
             <View style={styles.header}>
-                <Text style={styles.subtitle}>🐺 LOUP GAROU</Text>
-                <Text style={styles.title}>Leader</Text>
-                <Text style={styles.tagline}>Your co-host for the perfect game</Text>
+                <Text style={styles.subtitle}>{t('home.title')}</Text>
+                <Text style={styles.title}>{t('home.subtitle')}</Text>
+                <Text style={styles.tagline}>{t('home.tagline')}</Text>
             </View>
 
             {/* Main Action */}
@@ -33,8 +35,8 @@ export default function PlayScreen() {
                         <View style={styles.newGameIcon}>
                             <Ionicons name="add-circle" size={48} color={Colors.primary} />
                         </View>
-                        <Text style={styles.newGameTitle}>New Game</Text>
-                        <Text style={styles.newGameDesc}>Set up players, assign roles, and start a session</Text>
+                        <Text style={styles.newGameTitle}>{t('home.new_game')}</Text>
+                        <Text style={styles.newGameDesc}>{t('home.new_game_desc')}</Text>
                     </View>
                 </TouchableOpacity>
 
@@ -48,9 +50,9 @@ export default function PlayScreen() {
                         <View style={styles.continueInner}>
                             <Ionicons name="play-circle" size={32} color={Colors.alive} />
                             <View style={styles.continueText}>
-                                <Text style={styles.continueTitle}>Continue Game</Text>
+                                <Text style={styles.continueTitle}>{t('home.continue')}</Text>
                                 <Text style={styles.continueMeta}>
-                                    {players.filter(p => p.isAlive).length}/{players.length} players alive
+                                    {t('home.players_alive', { alive: players.filter(p => p.isAlive).length, total: players.length })}
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
@@ -62,26 +64,26 @@ export default function PlayScreen() {
                 <View style={styles.statsRow}>
                     <View style={styles.statBox}>
                         <Ionicons name="moon" size={24} color={Colors.primaryLight} />
-                        <Text style={styles.statLabel}>Night Phase</Text>
-                        <Text style={styles.statDesc}>Guide each role step by step</Text>
+                        <Text style={styles.statLabel}>{t('home.stat_night')}</Text>
+                        <Text style={styles.statDesc}>{t('home.stat_night_desc')}</Text>
                     </View>
                     <View style={styles.statBox}>
                         <Ionicons name="sunny" size={24} color={Colors.mayor} />
-                        <Text style={styles.statLabel}>Day Phase</Text>
-                        <Text style={styles.statDesc}>Timer, votes, & eliminations</Text>
+                        <Text style={styles.statLabel}>{t('home.stat_day')}</Text>
+                        <Text style={styles.statDesc}>{t('home.stat_day_desc')}</Text>
                     </View>
                 </View>
 
                 <View style={styles.statsRow}>
                     <View style={styles.statBox}>
                         <Ionicons name="grid" size={24} color={Colors.alive} />
-                        <Text style={styles.statLabel}>Dashboard</Text>
-                        <Text style={styles.statDesc}>Full game state at a glance</Text>
+                        <Text style={styles.statLabel}>{t('home.stat_dashboard')}</Text>
+                        <Text style={styles.statDesc}>{t('home.stat_dashboard_desc')}</Text>
                     </View>
                     <View style={styles.statBox}>
                         <Ionicons name="trophy" size={24} color={Colors.accent} />
-                        <Text style={styles.statLabel}>Victory</Text>
-                        <Text style={styles.statDesc}>Auto-detect win conditions</Text>
+                        <Text style={styles.statLabel}>{t('home.stat_victory')}</Text>
+                        <Text style={styles.statDesc}>{t('home.stat_victory_desc')}</Text>
                     </View>
                 </View>
             </View>

@@ -145,6 +145,9 @@ export interface GameState {
   // Victory
   winningFaction: Faction | null;
   winnerRoleId: string | null; // for solo wins (Loup Blanc, Joueur de Flûte)
+  pendingEliminationReveals: string[];
+  pendingHunterKill: string | null;
+  voyanteInspections: Record<string, string>;
 }
 
 export interface GameSnapshot {
@@ -159,6 +162,9 @@ export interface GameSnapshot {
   charmedPlayers: string[];
   grandMechantLoupEnabled: boolean;
   salvageurLastProtected: string | null;
+  pendingEliminationReveals: string[];
+  pendingHunterKill: string | null;
+  voyanteInspections?: Record<string, string>;
 }
 
 export interface Session {

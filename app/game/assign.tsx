@@ -8,9 +8,13 @@ import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants
 import { useGameStore } from '../../store/gameStore';
 import { ROLE_MAP } from '../../data/roles';
 import { Button } from '../../components/ui/Button';
+import { getRoleImage } from '../../constants/roleImages';
+import { Image } from 'react-native';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function AssignScreen() {
     const router = useRouter();
+    const { t, isRTL } = useTranslation();
     const { players, assignedRoles, assignRoles, startGame } = useGameStore();
     const [currentPlayerIdx, setCurrentPlayerIdx] = useState(-1); // -1 = not started
     const [showingRole, setShowingRole] = useState(false);
@@ -54,20 +58,20 @@ export default function AssignScreen() {
     // Pre-start screen
     if (currentPlayerIdx === -1) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
                 <View style={styles.centered}>
                     <View style={styles.bigIcon}>
                         <Ionicons name="shuffle" size={64} color={Colors.primary} />
                     </View>
-                    <Text style={styles.bigTitle}>Roles Assigned!</Text>
+                    <Text style={styles.bigTitle}>{t('roles_assign.ready_title')}</Text>
                     <Text style={styles.bigDesc}>
-                        Pass the phone to each player so they can secretly view their role.
+                        {t('roles_assign.ready_desc')}
                     </Text>
                     <Text style={styles.instruction}>
-                        Each player will tap to peek at their role, then pass the phone to the next player.
+                        {t('roles_assign.ready_instr')}
                     </Text>
                     <Button
-                        title="Begin Distribution"
+                        title={t('roles_assign.begin_btn')}
                         onPress={handleStart}
                         variant="primary"
                         size="lg"
@@ -81,17 +85,17 @@ export default function AssignScreen() {
     // All assigned — ready to start
     if (allAssigned) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
                 <View style={styles.centered}>
                     <View style={[styles.bigIcon, { backgroundColor: Colors.alive + '20' }]}>
                         <Ionicons name="checkmark-circle" size={64} color={Colors.alive} />
                     </View>
-                    <Text style={styles.bigTitle}>All Ready!</Text>
+                    <Text style={styles.bigTitle}>{t('roles_assign.all_ready')}</Text>
                     <Text style={styles.bigDesc}>
-                        All {players.length} players have seen their roles.{'\n'}The night falls on the village...
+                        {t('roles_assign.night_falls', { count: players.length })}
                     </Text>
                     <Button
-                        title="Start Night 1"
+                        title={t('roles_assign.start_night_1')}
                         onPress={handleStartGame}
                         variant="primary"
                         size="lg"
@@ -104,13 +108,13 @@ export default function AssignScreen() {
 
     // Role peek screen
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
             {/* Progress */}
             <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${((currentPlayerIdx + 1) / players.length) * 100}%` }]} />
+                <View style={[styles.progressFill, { width: `${((currentPlayerIdx + 1) / players.length) * 100}%` }, isRTL && { right: 0, position: 'absolute' }]} />
             </View>
             <Text style={styles.progressText}>
-                Player {currentPlayerIdx + 1} of {players.length}
+                {t('roles_assign.progress', { current: currentPlayerIdx + 1, total: players.length })}
             </Text>
 
             <View style={styles.centered}>
@@ -120,13 +124,13 @@ export default function AssignScreen() {
                         <View style={styles.passIcon}>
                             <Ionicons name="hand-left" size={48} color={Colors.primary} />
                         </View>
-                        <Text style={styles.passTitle}>Pass to</Text>
+                        <Text style={styles.passTitle}>{t('roles_assign.pass_to')}</Text>
                         <Text style={styles.playerName}>{currentPlayer?.name}</Text>
                         <Text style={styles.passInstruction}>
-                            Only {currentPlayer?.name} should see the next screen.
+                            {t('roles_assign.secret_warning', { name: currentPlayer?.name || '' })}
                         </Text>
                         <Button
-                            title="Peek at Role"
+                            title={t('roles_assign.peek_btn')}
                             onPress={handlePeek}
                             variant="primary"
                             size="lg"
@@ -139,25 +143,20 @@ export default function AssignScreen() {
                         <View style={[styles.roleRevealCard, {
                             borderColor: currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager,
                         }]}>
-                            <View style={[styles.roleIconBig, {
-                                backgroundColor: (currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager) + '20',
-                            }]}>
-                                <Ionicons
-                                    name={currentRole?.icon as any || 'person'}
-                                    size={48}
-                                    color={currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager}
-                                />
-                            </View>
-                            <Text style={styles.roleTitle}>{currentRole?.name}</Text>
+                            <Image 
+                                source={getRoleImage(currentRole?.id, currentRole?.faction === 'werewolf' ? 'wolf' : 'village')}
+                                style={{ width: 140, height: 140, borderRadius: 16, marginBottom: Spacing.sm }}
+                            />
+                            <Text style={styles.roleTitle}>{t(`roles.${currentRole?.id}.name` as TranslationKey)}</Text>
                             <Text style={[styles.roleFaction, {
                                 color: currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager,
                             }]}>
-                                {currentRole?.faction.toUpperCase()}
+                                {currentRole?.faction === 'werewolf' ? t('roles_setup.faction_werewolf').toUpperCase() : currentRole?.faction === 'solo' ? t('roles_setup.faction_solo').toUpperCase() : t('roles_setup.faction_villager').toUpperCase()}
                             </Text>
-                            <Text style={styles.roleDescription}>{currentRole?.description}</Text>
+                            <Text style={styles.roleDescription}>{t(`roles.${currentRole?.id}.description` as TranslationKey)}</Text>
                         </View>
                         <Button
-                            title={currentPlayerIdx < players.length - 1 ? 'Got it — Next Player' : 'Got it — All Done!'}
+                            title={currentPlayerIdx < players.length - 1 ? t('roles_assign.next_player') : t('roles_assign.all_done')}
                             onPress={handleNext}
                             variant="secondary"
                             size="lg"

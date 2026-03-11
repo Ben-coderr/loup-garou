@@ -51,17 +51,7 @@ export const ROLES: Role[] = [
         icon: 'snow',
         maxCount: 1,
     },
-    {
-        id: 'white_werewolf',
-        name: 'Loup Blanc',
-        nameKey: 'role.white_werewolf',
-        faction: 'solo',
-        nightOrder: 7,
-        description: "Une nuit sur deux, le Loup Blanc se réveille seul et peut éliminer un autre Loup-Garou. Gagne en étant le dernier survivant.",
-        actionPrompt: 'Loup Blanc : choisissez optionnellement un Loup à éliminer (nuits paires seulement).',
-        icon: 'snow',
-        maxCount: 1,
-    },
+
     {
         id: 'loup_noir',
         name: 'Loup Noir',
@@ -152,17 +142,7 @@ export const ROLES: Role[] = [
         icon: 'glasses-outline',
         maxCount: 1,
     },
-    {
-        id: 'bodyguard',
-        name: 'Salvateur',
-        nameKey: 'role.bodyguard',
-        faction: 'villager',
-        nightOrder: 2,
-        description: "Chaque nuit, le Salvateur protège un joueur contre les Loups. Il ne peut pas protéger la même personne deux nuits de suite.",
-        actionPrompt: 'Salvateur : choisissez un joueur à protéger cette nuit (répétition interdite).',
-        icon: 'shield-checkmark',
-        maxCount: 1,
-    },
+
     {
         id: 'salvateur',
         name: 'Salvateur',
@@ -174,17 +154,7 @@ export const ROLES: Role[] = [
         icon: 'shield-checkmark',
         maxCount: 1,
     },
-    {
-        id: 'village_idiot',
-        name: 'Idiot du Village',
-        nameKey: 'role.village_idiot',
-        faction: 'villager',
-        nightOrder: 0,
-        description: "S'il est voté pour l'élimination, l'Idiot du Village révèle sa carte et survit — mais perd son droit de vote pour le reste de la partie.",
-        actionPrompt: "L'Idiot du Village n'a pas d'action nocturne.",
-        icon: 'happy',
-        maxCount: 1,
-    },
+
     {
         id: 'idiot_du_village',
         name: 'Idiot du Village',
@@ -196,17 +166,7 @@ export const ROLES: Role[] = [
         icon: 'happy',
         maxCount: 1,
     },
-    {
-        id: 'elder',
-        name: 'Ancien',
-        nameKey: 'role.elder',
-        faction: 'villager',
-        nightOrder: 0,
-        description: "L'Ancien survit à la première attaque des Loups. S'il est tué par le vote du village, tous les Villageois perdent leurs pouvoirs spéciaux.",
-        actionPrompt: "L'Ancien n'a pas d'action nocturne. Il résiste à la première attaque de Loup.",
-        icon: 'person-circle',
-        maxCount: 1,
-    },
+
     {
         id: 'ancien',
         name: 'Ancien',
@@ -218,17 +178,7 @@ export const ROLES: Role[] = [
         icon: 'person-circle',
         maxCount: 1,
     },
-    {
-        id: 'thief',
-        name: 'Voleur',
-        nameKey: 'role.thief',
-        faction: 'villager',
-        nightOrder: 0,
-        description: "Au début de la partie, deux cartes supplémentaires sont distribuées. Le Voleur peut échanger sa carte avec l'une d'elles.",
-        actionPrompt: 'Voleur : choisissez une des deux cartes supplémentaires.',
-        icon: 'swap-horizontal',
-        maxCount: 1,
-    },
+
     {
         id: 'voleur',
         name: 'Voleur',
@@ -328,17 +278,7 @@ export const ROLES: Role[] = [
         icon: 'git-branch',
         maxCount: 1,
     },
-    {
-        id: 'scapegoat',
-        name: 'Bouc Émissaire',
-        nameKey: 'role.scapegoat',
-        faction: 'villager',
-        nightOrder: 0,
-        description: "En cas d'égalité lors du vote, le Bouc Émissaire est éliminé à la place. Avant de mourir, il désigne qui pourra voter au prochain tour.",
-        actionPrompt: "Le Bouc Émissaire n'a pas d'action nocturne.",
-        icon: 'alert-circle',
-        maxCount: 1,
-    },
+
     {
         id: 'bouc_emissaire',
         name: 'Bouc Émissaire',
@@ -398,17 +338,7 @@ export const ROLES: Role[] = [
     },
 
     // ─── SOLO ROLES ───
-    {
-        id: 'pied_piper',
-        name: 'Joueur de Flûte',
-        nameKey: 'role.pied_piper',
-        faction: 'solo',
-        nightOrder: 9,
-        description: "Chaque nuit, le Joueur de Flûte envoûte 2 joueurs. Gagne quand tous les vivants sont envoûtés. Apparaît comme Villageois à la Voyante.",
-        actionPrompt: 'Joueur de Flûte : choisissez 2 joueurs à envoûter.',
-        icon: 'musical-notes',
-        maxCount: 1,
-    },
+
     {
         id: 'angel',
         name: 'Ange',

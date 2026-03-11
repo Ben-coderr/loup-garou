@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { GameMode } from '../../types';
 
 const MODES: {
@@ -37,9 +38,12 @@ const MODES: {
 export default function GameModeScreen() {
     const router = useRouter();
     const { setGameMode, resetGame } = useGameStore();
-    const [selected, setSelected] = React.useState<GameMode | null>(null);
-    const scalePhysical = useRef(new Animated.Value(1)).current;
-    const scaleDigital = useRef(new Animated.Value(1)).current;
+    const { defaultGameMode } = useSettingsStore();
+    
+    // Auto-select the default mode based on settings
+    const [selected, setSelected] = React.useState<GameMode | null>(defaultGameMode);
+    const scalePhysical = useRef(new Animated.Value(defaultGameMode === 'physical' ? 0.96 : 1)).current;
+    const scaleDigital = useRef(new Animated.Value(defaultGameMode === 'digital' ? 0.96 : 1)).current;
 
     const handleSelect = (mode: GameMode) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

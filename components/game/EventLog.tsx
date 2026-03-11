@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GameEvent } from '../../types';
 import { Colors, BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface EventLogProps {
     events: GameEvent[];
@@ -21,44 +22,39 @@ const EVENT_ICONS: Record<string, { name: string; color: string }> = {
 };
 
 export function EventLog({ events, maxHeight = 300 }: EventLogProps) {
+    const { t } = useTranslation();
     const reversedEvents = [...events].reverse();
-
-    const renderItem = ({ item }: { item: GameEvent }) => {
-        const iconDef = EVENT_ICONS[item.type] || { name: 'information-circle', color: Colors.textMuted };
-
-        return (
-            <View style={styles.eventRow}>
-                <View style={[styles.iconDot, { backgroundColor: iconDef.color + '20' }]}>
-                    <Ionicons name={iconDef.name as any} size={14} color={iconDef.color} />
-                </View>
-                <View style={styles.eventContent}>
-                    <Text style={styles.eventText}>{item.description}</Text>
-                    <Text style={styles.eventMeta}>
-                        {item.phase === 'night' ? '🌙' : '☀️'} Round {item.round}
-                    </Text>
-                </View>
-            </View>
-        );
-    };
 
     if (events.length === 0) {
         return (
             <View style={styles.emptyContainer}>
                 <Ionicons name="document-text-outline" size={32} color={Colors.textMuted} />
-                <Text style={styles.emptyText}>No events yet</Text>
+                <Text style={styles.emptyText}>{t('dashboard.no_events')}</Text>
             </View>
         );
     }
 
     return (
         <View style={[styles.container, { maxHeight }]}>
-            <FlatList
-                data={reversedEvents}
-                keyExtractor={item => item.id}
-                renderItem={renderItem}
-                showsVerticalScrollIndicator={false}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
-            />
+            {reversedEvents.map((item, index) => {
+                const iconDef = EVENT_ICONS[item.type] || { name: 'information-circle', color: Colors.textMuted };
+                return (
+                    <React.Fragment key={item.id}>
+                        <View style={styles.eventRow}>
+                            <View style={[styles.iconDot, { backgroundColor: iconDef.color + '20' }]}>
+                                <Ionicons name={iconDef.name as any} size={14} color={iconDef.color} />
+                            </View>
+                            <View style={styles.eventContent}>
+                                <Text style={styles.eventText}>{item.description}</Text>
+                                <Text style={styles.eventMeta}>
+                                    {t('dashboard.round', { icon: item.phase === 'night' ? '🌙' : '☀️', round: item.round })}
+                                </Text>
+                            </View>
+                        </View>
+                        {index < reversedEvents.length - 1 && <View style={styles.separator} />}
+                    </React.Fragment>
+                );
+            })}
         </View>
     );
 }

@@ -8,11 +8,15 @@ import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants
 import { useGameStore } from '../../store/gameStore';
 import { ROLE_MAP } from '../../data/roles';
 import { PlayerCard } from '../../components/game/PlayerCard';
+import { VoyanteCard } from '../../components/game/VoyanteCard';
 import { Button } from '../../components/ui/Button';
 import { getRoleImage } from '../../constants/roleImages';
+import { GameOverlays } from '../../components/game/GameOverlays';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function NightScreen() {
     const router = useRouter();
+    const { t, isRTL } = useTranslation();
     const {
         players, assignedRoles, currentRound, getNightQueue,
         nightActionIndex, advanceNightAction, recordNightAction,
@@ -21,17 +25,28 @@ export default function NightScreen() {
         setLovers, lovers,
         startDay, addEvent,
         salvageurLastProtected, protectPlayer,
+        pendingEliminationReveals,
         infectPlayer, charmPlayer, markWithRaven,
         setSecondKillTarget, triggerWhiteWolfKill,
         swapPlayerRole, voleurSpareCards,
         grandMechantLoupEnabled, charmedPlayers,
-        disableGrandMechantLoup,
+        disableGrandMechantLoup, winningFaction,
+        voyanteInspections, addVoyanteInspection,
     } = useGameStore();
+
+    // Auto-win routing
+    React.useEffect(() => {
+        if (winningFaction) {
+            router.replace('/game/victory');
+        }
+    }, [winningFaction, router]);
 
     const [selectedTarget, setSelectedTarget] = useState<string | null>(null);
     const [selectedTarget2, setSelectedTarget2] = useState<string | null>(null); // Cupidon / Joueur de Flûte 2nd pick
     const [infectMode, setInfectMode] = useState(false); // Loup Noir: infect vs kill
     const [muteActive, setMuteActive] = useState(false); // Loup Noir: mute toggle
+    const [deathsProcessed, setDeathsProcessed] = useState(false);
+    const [showRoles, setShowRoles] = useState(false); // Leader visibility toggle
 
     const nightQueue = useMemo(() => getNightQueue(), [players, assignedRoles, currentRound, grandMechantLoupEnabled]);
     const currentRoleId = nightQueue[nightActionIndex];
@@ -64,7 +79,7 @@ export default function NightScreen() {
                     recordNightAction(currentRole.id, selectedTarget, 'chose victim');
                     addEvent({
                         round: currentRound, phase: 'night', type: 'night_action',
-                        description: `Loups-Garous ont choisi leur victime.`,
+                        description: t('night_screen.wolves_chose_victim'),
                         playerId: selectedTarget, isPublic: false,
                     });
                 }
@@ -102,7 +117,7 @@ export default function NightScreen() {
                     recordNightAction(currentRole.id, selectedTarget, 'second kill');
                     addEvent({
                         round: currentRound, phase: 'night', type: 'second_kill',
-                        description: `Grand Méchant Loup vise une deuxième cible.`,
+                        description: t('night_screen.gml_second_target'),
                         playerId: selectedTarget, isPublic: false,
                     });
                 }
@@ -116,9 +131,13 @@ export default function NightScreen() {
                     const targetRole = ROLE_MAP[assignedRoles[selectedTarget]];
                     const faction = targetRole?.faction || 'villager';
                     recordNightAction(currentRole.id, selectedTarget, `faction: ${faction}`);
+                    // v3.0: Add inspection to tracking for next night if skipped
+                    if (!voyanteInspections[selectedTarget]) {
+                        addVoyanteInspection(selectedTarget, assignedRoles[selectedTarget]);
+                    }
                     addEvent({
                         round: currentRound, phase: 'night', type: 'night_action',
-                        description: `${currentRole.name} investigates ${players.find(p => p.id === selectedTarget)?.name}: ${faction}`,
+                        description: t('night_screen.investigate_log', { roleName: t(`roles.${currentRole.id}.name` as TranslationKey), playerName: players.find(p => p.id === selectedTarget)?.name || '', faction }),
                         playerId: selectedTarget, isPublic: false,
                     });
                 }
@@ -195,32 +214,44 @@ export default function NightScreen() {
 
     const handleEndNight = () => {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        addEvent({
-            round: currentRound, phase: 'night', type: 'phase_change',
-            description: `Nuit ${currentRound} terminée. Le soleil se lève sur le village.`,
-            isPublic: true,
-        });
-        startDay();
-        router.push('/game/day');
+        
+        if (!deathsProcessed) {
+            addEvent({
+                round: currentRound, phase: 'night', type: 'phase_change',
+                description: t('night_screen.night_end_log', { round: currentRound }),
+                isPublic: true,
+            });
+            startDay(); // Process overnight deaths, adds to pendingEliminationReveals
+            setDeathsProcessed(true);
+        } else {
+            router.push('/game/day');
+        }
     };
 
     // ─── Night finished transition ───
     if (isFinished) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
                 <View style={styles.centered}>
                     <View style={[styles.phaseIcon, { backgroundColor: Colors.mayor + '20' }]}>
                         <Ionicons name="sunny" size={56} color={Colors.mayor} />
                     </View>
-                    <Text style={styles.phaseTitle}>Nuit {currentRound} Terminée</Text>
+                    <Text style={styles.phaseTitle}>{t('night_screen.night_end_title', { round: currentRound })}</Text>
                     <Text style={styles.phaseDesc}>
                         {werewolfVictimId
-                            ? `Les Loups ont choisi leur victime...`
-                            : 'La nuit se passe paisiblement.'}
+                            ? t('night_screen.wolves_victim_chosen')
+                            : t('night_screen.night_peaceful')}
                     </Text>
-                    <Button title="☀️  Commencer le Jour" onPress={handleEndNight} variant="primary" size="lg" />
-                    <Button title="Tableau de Bord" onPress={() => router.push('/game/dashboard')} variant="ghost" size="md" />
+                    <Button 
+                        title={!deathsProcessed ? t('night_screen.start_day') : t('common.continue')} 
+                        onPress={handleEndNight} 
+                        variant="primary" 
+                        size="lg" 
+                        disabled={deathsProcessed && pendingEliminationReveals.length > 0}
+                    />
+                    <Button title={t('night_screen.dashboard')} onPress={() => router.push('/game/dashboard')} variant="ghost" size="md" />
                 </View>
+                <GameOverlays />
             </SafeAreaView>
         );
     }
@@ -232,12 +263,14 @@ export default function NightScreen() {
     const isLoupNoir = currentRole?.id === 'loup_noir';
     const isLoupBlanc = currentRole?.id === 'loup_blanc' || currentRole?.id === 'white_werewolf';
     const isGML = currentRole?.id === 'grand_mechant_loup';
+    const isWerewolfFaction = currentRole?.id === 'werewolf' || currentRole?.id === 'alpha_werewolf' || currentRole?.id === 'wolf_cub';
     const isSalvateur = currentRole?.id === 'bodyguard' || currentRole?.id === 'salvateur';
     const isCorbeau = currentRole?.id === 'corbeau';
     const isVoleur = currentRole?.id === 'voleur' || currentRole?.id === 'thief';
     const isFlute = currentRole?.id === 'joueur_de_flute' || currentRole?.id === 'pied_piper';
     const isCupid = currentRole?.id === 'cupid';
     const isWitch = currentRole?.id === 'witch';
+    const isSeer = currentRole?.id === 'seer' || currentRole?.id === 'mystic_wolf';
     const needsTwoTargets = isCupid || isFlute;
 
     // Salvateur: filtered players (can't repeat last night)
@@ -248,11 +281,18 @@ export default function NightScreen() {
         const role = ROLE_MAP[roleId];
         return role?.faction === 'werewolf' && !(roleId === 'loup_blanc' || roleId === 'white_werewolf');
     });
+    // Werewolves: only non-werewolf players
+    const werewolfTargets = alivePlayers.filter(p => {
+        const roleId = assignedRoles[p.id];
+        const role = ROLE_MAP[roleId];
+        return role?.faction !== 'werewolf';
+    });
     // Voleur: spare cards
     const spareCardOptions = voleurSpareCards.filter(Boolean).map(id => ROLE_MAP[id]).filter(Boolean);
 
     const targetPool = isSalvateur ? salvateurAvailable
         : isLoupBlanc ? loupBlancTargets
+        : isWerewolfFaction ? werewolfTargets
         : alivePlayers;
 
     // Confirm disabled logic
@@ -263,22 +303,30 @@ export default function NightScreen() {
     })();
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
             {/* Header */}
             <View style={styles.nightHeader}>
                 <View style={styles.roundBadge}>
                     <Ionicons name="moon" size={16} color={Colors.primaryLight} />
-                    <Text style={styles.roundText}>Nuit {currentRound}</Text>
+                    <Text style={styles.roundText}>{t('night_screen.night_badge', { round: currentRound })}</Text>
                 </View>
-                <Text style={styles.stepText}>Étape {nightActionIndex + 1} / {nightQueue.length}</Text>
-                <TouchableOpacity style={styles.dashboardBtn} onPress={() => router.push('/game/dashboard')}>
-                    <Ionicons name="grid" size={20} color={Colors.textSecondary} />
-                </TouchableOpacity>
+                <Text style={styles.stepText}>{t('night_screen.step_badge', { current: nightActionIndex + 1, total: nightQueue.length })}</Text>
+                <View style={styles.headerActions}>
+                    <TouchableOpacity 
+                        onPress={() => setShowRoles(!showRoles)} 
+                        style={styles.leaderToggle}
+                    >
+                        <Ionicons name={showRoles ? "eye-off" : "eye"} size={18} color={Colors.primary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.dashboardBtn} onPress={() => router.push('/game/dashboard')}>
+                        <Ionicons name="grid" size={20} color={Colors.textSecondary} />
+                    </TouchableOpacity>
+                </View>
             </View>
 
             {/* Progress */}
             <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${((nightActionIndex + 1) / nightQueue.length) * 100}%`, backgroundColor: roleColor }]} />
+                <View style={[styles.progressFill, { width: `${((nightActionIndex + 1) / nightQueue.length) * 100}%`, backgroundColor: roleColor }, isRTL && { right: 0, position: 'absolute' }]} />
             </View>
 
             {/* Role Action Card with image banner */}
@@ -287,26 +335,26 @@ export default function NightScreen() {
                 <Image source={roleImg} style={styles.roleBanner} resizeMode="cover" />
 
                 <View style={styles.actionMeta}>
-                    <Text style={[styles.actionRoleName, { color: roleColor }]}>{currentRole?.name}</Text>
-                    <Text style={styles.actionPrompt}>{currentRole?.actionPrompt}</Text>
+                    <Text style={[styles.actionRoleName, { color: roleColor }]}>{t(`roles.${currentRole?.id}.name` as TranslationKey)}</Text>
+                    <Text style={styles.actionPrompt}>{t(`roles.${currentRole?.id}.actionPrompt` as TranslationKey)}</Text>
                 </View>
 
                 {/* ─── Witch special UI ─── */}
                 {isWitch && werewolfVictimId && (
                     <View style={styles.specialPanel}>
-                        <Text style={styles.specialLabel}>Victime ce soir : {players.find(p => p.id === werewolfVictimId)?.name}</Text>
+                        <Text style={styles.specialLabel}>{t('night_action.witch_victim', { name: players.find(p => p.id === werewolfVictimId)?.name || '' })}</Text>
                         {!witchPotions.healUsed && witchPotions.healCharges > 0 && (
-                            <Button title={`🧪 Utiliser Potion de Vie (${witchPotions.healCharges} restantes)`}
+                            <Button title={t('night_action.witch_heal_btn', { charges: witchPotions.healCharges })}
                                 onPress={() => { useWitchHeal(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }}
                                 variant="secondary" size="sm" />
                         )}
                         {witchPotions.healCharges === 0 && (
-                            <Text style={styles.exhaustedLabel}>Potion de Vie épuisée</Text>
+                            <Text style={styles.exhaustedLabel}>{t('night_action.witch_heal_empty')}</Text>
                         )}
                     </View>
                 )}
                 {isWitch && !witchPotions.poisonUsed && witchPotions.poisonCharges > 0 && (
-                    <Text style={styles.specialLabel}>☠️ Potion de mort disponible ({witchPotions.poisonCharges}) — sélectionnez une cible</Text>
+                    <Text style={styles.specialLabel}>{t('night_action.witch_poison', { charges: witchPotions.poisonCharges })}</Text>
                 )}
 
                 {/* ─── Loup Noir special UI ─── */}
@@ -315,20 +363,20 @@ export default function NightScreen() {
                         {werewolfVictimId ? (
                             <>
                                 <Text style={styles.specialLabel}>
-                                    Victime des Loups : {players.find(p => p.id === werewolfVictimId)?.name}
+                                    {t('night_action.wolf_victim', { name: players.find(p => p.id === werewolfVictimId)?.name || '' })}
                                 </Text>
                                 <View style={styles.toggleRow}>
                                     <TouchableOpacity
                                         style={[styles.togglePill, !infectMode && styles.togglePillActive]}
                                         onPress={() => setInfectMode(false)}
                                     >
-                                        <Text style={[styles.toggleText, !infectMode && styles.toggleTextActive]}>💀 Tuer</Text>
+                                        <Text style={[styles.toggleText, !infectMode && styles.toggleTextActive]}>{t('night_action.wolf_kill_btn')}</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         style={[styles.togglePill, infectMode && { backgroundColor: '#e74c3c30', borderColor: '#e74c3c' }]}
                                         onPress={() => setInfectMode(true)}
                                     >
-                                        <Text style={[styles.toggleText, infectMode && { color: '#e74c3c' }]}>🖤 Infecter</Text>
+                                        <Text style={[styles.toggleText, infectMode && { color: '#e74c3c' }]}>{t('night_action.wolf_infect_btn')}</Text>
                                     </TouchableOpacity>
                                 </View>
                                 <View style={styles.toggleRow}>
@@ -337,18 +385,18 @@ export default function NightScreen() {
                                         onPress={() => setMuteActive(!muteActive)}
                                     >
                                         <Text style={[styles.toggleText, muteActive && styles.toggleTextActive]}>
-                                            {muteActive ? '🔇 Muet activé' : '🔊 Muet désactivé'}
+                                            {muteActive ? t('night_action.mute_on') : t('night_action.mute_off')}
                                         </Text>
                                     </TouchableOpacity>
                                 </View>
                                 {infectMode && (
                                     <Text style={[styles.specialLabel, { color: '#e74c3c' }]}>
-                                        ⚠️ La victime rejoindra secrètement le camp des Loups (PRIVÉ)
+                                        {t('night_action.infect_warning')}
                                     </Text>
                                 )}
                             </>
                         ) : (
-                            <Text style={styles.specialLabel}>Aucune victime désignée par les Loups ce soir.</Text>
+                            <Text style={styles.specialLabel}>{t('night_action.no_wolf_victim')}</Text>
                         )}
                     </View>
                 )}
@@ -357,7 +405,7 @@ export default function NightScreen() {
                 {isSalvateur && salvageurLastProtected && (
                     <View style={styles.specialPanel}>
                         <Text style={styles.specialLabel}>
-                            🚫 Ne peut pas reprotéger : {players.find(p => p.id === salvageurLastProtected)?.name}
+                            {t('night_action.salvateur_no_repeat', { name: players.find(p => p.id === salvageurLastProtected)?.name || '' })}
                         </Text>
                     </View>
                 )}
@@ -366,8 +414,8 @@ export default function NightScreen() {
                 {isLoupBlanc && (
                     <View style={styles.specialPanel}>
                         <Text style={styles.specialLabel}>
-                            Cibles disponibles : Loups vivants ({loupBlancTargets.length})
-                            {loupBlancTargets.length === 0 ? ' — aucun Loup à éliminer' : ''}
+                            {t('night_action.white_wolf_targets', { count: loupBlancTargets.length })}
+                            {loupBlancTargets.length === 0 ? t('night_action.white_wolf_none') : ''}
                         </Text>
                     </View>
                 )}
@@ -376,9 +424,9 @@ export default function NightScreen() {
                 {isGML && (
                     <View style={styles.specialPanel}>
                         <Text style={[styles.specialLabel, { color: Colors.werewolf }]}>
-                            ⚠️ Ce pouvoir sera auto-désactivé si un Loup meurt.
+                            {t('night_action.gml_warning')}
                         </Text>
-                        <Text style={styles.specialLabel}>Choisissez une 2e victime (en plus des Loups).</Text>
+                        <Text style={styles.specialLabel}>{t('night_action.gml_prompt')}</Text>
                     </View>
                 )}
 
@@ -386,16 +434,16 @@ export default function NightScreen() {
                 {isFlute && (
                     <View style={styles.specialPanel}>
                         <Text style={styles.specialLabel}>
-                            🎵 Envoûtés : {charmedPlayers.length}/{alivePlayers.length} joueurs
+                            {t('night_action.flute_tracker', { charmed: charmedPlayers.length, total: alivePlayers.length })}
                         </Text>
-                        <Text style={styles.specialLabel}>Choisissez 2 joueurs à envoûter.</Text>
+                        <Text style={styles.specialLabel}>{t('night_action.flute_prompt')}</Text>
                     </View>
                 )}
 
                 {/* ─── Voleur spare cards ─── */}
                 {isVoleur && currentRound === 1 && (
                     <View style={styles.specialPanel}>
-                        <Text style={styles.specialLabel}>Cartes supplémentaires disponibles :</Text>
+                        <Text style={styles.specialLabel}>{t('night_action.thief_spare')}</Text>
                         {spareCardOptions.map(role => (
                             <TouchableOpacity
                                 key={role.id}
@@ -403,7 +451,7 @@ export default function NightScreen() {
                                 onPress={() => setSelectedTarget(prev => prev === role.id ? null : role.id)}
                             >
                                 <Text style={[styles.sparePillText, selectedTarget === role.id && styles.sparePillTextActive]}>
-                                    {role.name}
+                                    {t(`roles.${role.id}.name` as TranslationKey)}
                                 </Text>
                             </TouchableOpacity>
                         ))}
@@ -413,7 +461,7 @@ export default function NightScreen() {
                 {/* ─── Two-target label ─── */}
                 {needsTwoTargets && (
                     <Text style={styles.specialLabel}>
-                        Cible 1: {players.find(p => p.id === selectedTarget)?.name ?? '—'}  ·  Cible 2: {players.find(p => p.id === selectedTarget2)?.name ?? '—'}
+                        {t('night_action.target_12', { t1: players.find(p => p.id === selectedTarget)?.name ?? '—', t2: players.find(p => p.id === selectedTarget2)?.name ?? '—' })}
                     </Text>
                 )}
             </View>
@@ -421,29 +469,56 @@ export default function NightScreen() {
             {/* Player Selection */}
             {!isLoupNoir && !isVoleur && (
                 <>
-                    <Text style={styles.selectLabel}>
-                        {needsTwoTargets
-                            ? selectedTarget ? 'Sélectionnez la 2e cible' : 'Sélectionnez la 1ère cible'
-                            : 'Sélectionnez une cible :'}
-                    </Text>
-                    <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
-                        {targetPool.map(player => (
-                            <PlayerCard
-                                key={player.id}
-                                player={player}
-                                roleId={assignedRoles[player.id]}
-                                selected={selectedTarget === player.id || selectedTarget2 === player.id}
-                                onPress={() => {
-                                    if (needsTwoTargets && selectedTarget && selectedTarget !== player.id) {
-                                        handleSelectPlayer2(player.id);
-                                    } else {
-                                        handleSelectPlayer(player.id);
-                                    }
-                                }}
-                            />
-                        ))}
+                    <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.sm}}>
+                        <Text style={[styles.selectLabel, {marginBottom: 0, paddingHorizontal: 0}]}>
+                            {needsTwoTargets
+                                ? selectedTarget ? t('night_action.select_target_2') : t('night_action.select_target_1')
+                                : t('night_action.select_target')}
+                        </Text>
+                    </View>
+                    <ScrollView contentContainerStyle={isSeer ? [styles.playerGrid, { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }] : styles.playerGrid} showsVerticalScrollIndicator={false}>
+                        {targetPool.map(player => {
+                            if (isSeer) {
+                                const isInspected = !!voyanteInspections[player.id];
+                                const isSelected = selectedTarget === player.id;
+                                const isFlipped = isInspected || isSelected;
+                                const isDisabled = !!selectedTarget && !isSelected; // Lock others if one is selected
+
+                                return (
+                                    <VoyanteCard
+                                        key={player.id}
+                                        player={player}
+                                        roleId={isFlipped ? assignedRoles[player.id] : undefined}
+                                        isFlipped={isFlipped}
+                                        isDisabled={isDisabled || isInspected}
+                                        onFlip={() => {
+                                            handleSelectPlayer(player.id);
+                                            // Optional wait before advance could go here, but Voyante requires user to manually hit Confirm to advance in existing logic.
+                                            // The state of flip is tied to selectedTarget! When they hit confirm, addVoyanteInspection fires.
+                                        }}
+                                    />
+                                );
+                            } else {
+                                return (
+                                    <PlayerCard
+                                        key={player.id}
+                                        player={player}
+                                        roleId={showRoles ? assignedRoles[player.id] : undefined}
+                                        showRole={showRoles}
+                                        selected={selectedTarget === player.id || selectedTarget2 === player.id}
+                                        onPress={() => {
+                                            if (needsTwoTargets && selectedTarget && selectedTarget !== player.id) {
+                                                handleSelectPlayer2(player.id);
+                                            } else {
+                                                handleSelectPlayer(player.id);
+                                            }
+                                        }}
+                                    />
+                                );
+                            }
+                        })}
                         {targetPool.length === 0 && (
-                            <Text style={styles.noTargetText}>Aucune cible disponible</Text>
+                            <Text style={styles.noTargetText}>{t('common.no_target')}</Text>
                         )}
                     </ScrollView>
                 </>
@@ -452,9 +527,9 @@ export default function NightScreen() {
 
             {/* Bottom Actions */}
             <View style={styles.bottomBar}>
-                <Button title="Passer" onPress={handleSkipRole} variant="ghost" size="md" />
+                <Button title={t('common.skip')} onPress={handleSkipRole} variant="ghost" size="md" />
                 <Button
-                    title="Confirmer"
+                    title={t('common.confirm')}
                     onPress={handleConfirmAction}
                     variant="primary"
                     size="md"
@@ -565,4 +640,15 @@ const styles = StyleSheet.create({
         gap: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border,
         backgroundColor: Colors.nightSky,
     },
+    headerActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.sm,
+    },
+    leaderToggle: {
+        width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.surface,
+        alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: Colors.border,
+    },
+    dashboardPlaceholder: { width: 36 },
 });
