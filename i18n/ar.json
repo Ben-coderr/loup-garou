@@ -1,0 +1,349 @@
+{
+  "roles": {
+    "villager": {
+      "name": "قروي",
+      "description": "أنت قروي بسيط. سلاحك الوحيد هو حدسك.",
+      "action_prompt": "ينام بسلام."
+    },
+    "werewolf": {
+      "name": "مستذئب",
+      "description": "تلتهم قرويًا كل ليلة مع قطيعك.",
+      "action_prompt": "اختر ضحية."
+    },
+    "alpha_werewolf": {
+      "name": "ألفا المستذئبين",
+      "description": "قائد الذئاب يستيقظ مع القطيع. إذا فحصته العرافة، يظهر كقروي.",
+      "action_prompt": "الذئب ألفا يستيقظ مع الذئاب. اختر ضحية."
+    },
+    "mystic_wolf": {
+      "name": "الذئب العرّاف",
+      "description": "بعد فترة الذئاب، يمكن للذئب العراف فحص لاعب لمعرفة دوره.",
+      "action_prompt": "الذئب العراف: اختر لاستكشاف لاعب."
+    },
+    "wolf_cub": {
+      "name": "شبل الذئب",
+      "description": "ذئب شاب. إذا قُتل الشبل، يقتل الذئاب ضحيتين في الليلة التالية.",
+      "action_prompt": "شبل الذئب يستيقظ مع الذئاب."
+    },
+    "seer": {
+      "name": "العرّافة",
+      "description": "كل ليلة، تكتشفين الهوية الحقيقية لأحد اللاعبين.",
+      "action_prompt": "اختر لاعبًا لفحصه."
+    },
+    "witch": {
+      "name": "الساحرة",
+      "description": "لديك جرعة شفاء وجرعة سم.",
+      "action_prompt": "استخدام الجرعات؟"
+    },
+    "savior": {
+      "name": "المنقذ",
+      "description": "كل ليلة، يمكنك حماية لاعب واحد من المستذئبين.",
+      "action_prompt": "اختر لاعبًا لحمايته."
+    },
+    "loup_noir": {
+      "name": "الذئب الأسود",
+      "description": "مرة واحدة في اللعبة، يمكنك إصابة الضحية لتحويلها إلى مستذئب.",
+      "action_prompt": "إصابة الضحية؟"
+    },
+    "loup_blanc": {
+      "name": "الذئب الأبيض",
+      "description": "تفوز بمفردك. كل ليلة ثانية، يمكنك التهام مستذئب.",
+      "action_prompt": "التهام مستذئب؟"
+    },
+    "grand_mechant_loup": {
+      "name": "الذئب الكبير الشرير",
+      "description": "طالما لم يمت أي مستذئب، يمكنك التهام ضحية ثانية.",
+      "action_prompt": "التهام ضحية ثانية؟"
+    },
+    "cupidon": {
+      "name": "كيوبيد",
+      "description": "في الليلة الأولى، تختار لاعبين ليصبحا حبيبين.",
+      "action_prompt": "اختر الحبيبين."
+    },
+    "chasseur": {
+      "name": "الصياد",
+      "description": "إذا قُتلت، يجب عليك فورًا قتل لاعب آخر.",
+      "action_prompt": "انتقم لنفسك!"
+    },
+    "corbeau": {
+      "name": "الغراب",
+      "description": "كل ليلة، تضع علامة على لاعب. ستحسب ضده بصوتين.",
+      "action_prompt": "اختر لاعبًا."
+    },
+    "voleur": {
+      "name": "اللص",
+      "description": "في الليلة الأولى، يمكنك تبديل بطاقتك بواحدة من البطاقات الإضافية.",
+      "action_prompt": "تبديل بطاقتك؟"
+    },
+    "joueur_de_flute": {
+      "name": "عازف المزمار",
+      "description": "تفوز بمفردك إذا تم سحر جميع اللاعبين الأحياء غيرك.",
+      "action_prompt": "اسحر لاعبين."
+    },
+    "ancien": {
+      "name": "الحكيم",
+      "description": "تنجو من الهجوم الأول للمستذئبين. إذا قتلتك القرية، يفقد جميع القرويين قواهم.",
+      "action_prompt": "ينام بسلام."
+    },
+    "idiot": {
+      "name": "أحمق القرية",
+      "description": "إذا صوتت القرية ضدك، تكشف بطاقتك وتنجو، لكن تفقد حقك في التصويت.",
+      "action_prompt": "ينام بسلام."
+    },
+    "bouc": {
+      "name": "كبش الفداء",
+      "description": "في حالة التعادل في التصويت، يتم إقصاؤك بدلاً منهم.",
+      "action_prompt": "ينام بسلام."
+    },
+    "fille": {
+      "name": "الفتاة الصغيرة",
+      "description": "يمكنك التجسس سرًا على المستذئبين. لا تدعهم يمسكون بك!",
+      "action_prompt": "تنام بسلام."
+    }
+  },
+  "night_summary": {
+    "wolf_kill": "__REVIEW__ المستذئبون التهموا {player}.",
+    "nobody_died": "تشرق الشمس ولم يمت أحد هذه الليلة.",
+    "witch_heal": "__REVIEW__ الساحرة استخدمت جرعة الشفاء لإنقاذ حياة.",
+    "witch_poison": "__REVIEW__ الساحرة استخدمت جرعة السم على {player}.",
+    "hunter_kill": "{player} انتقم بقتل {target}.",
+    "lover_died": "{player} مات من الحزن بعد وفاة حبيبه."
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "experience": "التجربة",
+    "sound_effects": "المؤثرات الصوتية",
+    "haptic_feedback": "الاهتزاز",
+    "language": "اللغة",
+    "game_rules": "قواعد اللعبة",
+    "discussion_timer": "مؤقت النقاش",
+    "tie_break_rule": "قاعدة التعادل",
+    "revote": "إعادة التصويت",
+    "no_elimination": "لا إقصاء",
+    "scapegoat": "يموت كبش الفداء",
+    "about": "حول",
+    "app": "التطبيق",
+    "version": "الإصدار",
+    "built_with": "مبني باستخدام",
+    "theme": "المظهر",
+    "keep_awake": "إبقاء الشاشة مضاءة",
+    "default_mode": "وضع اللعب الافتراضي",
+    "mode_physical": "بطاقات فعلية",
+    "mode_digital": "رقمي بالكامل",
+    "wake_order": "ترتيب الاستيقاظ",
+    "wake_standard": "قياسي",
+    "wake_custom": "مخصص",
+    "sorciere_defaults": "جرعات الساحرة الافتراضية",
+    "heal_potions": "جرعات الشفاء",
+    "poison_potions": "جرعات السم",
+    "house_rule_notice": "قاعدة منزلية — القواعد الأساسية تستخدم 1+1",
+    "backup_restore": "النسخ الاحتياطي / الاستعادة",
+    "export_game": "تصدير حالة اللعبة",
+    "import_game": "استيراد حالة اللعبة",
+    "theme_dark": "داكن",
+    "theme_light": "فاتح",
+    "theme_high_contrast": "تباين عالي"
+  },
+  "setup": {
+    "title": "قائمة اللاعبين",
+    "subtitle_physical": "بطاقات فعلية",
+    "subtitle_digital": "رقمي بالكامل",
+    "players_count": "{count} لاعبين",
+    "player_singular": "لاعب",
+    "input_placeholder": "الاسم / الرقم للتوليد...",
+    "config_session": "إعدادات الجلسة",
+    "witch_charges": "الساحرة — جرعات",
+    "heal_label": "حياة",
+    "poison_label": "موت",
+    "thief_spares": "اللص — بطاقتان إضافيتان",
+    "card_1": "البطاقة ١",
+    "card_2": "البطاقة ٢",
+    "assign_roles": "تعيين الأدوار ({count})",
+    "need_roles": "تعيين الأدوار (٤+ مطلوب)",
+    "no_players": "لا يوجد لاعبون",
+    "add_min_4": "أضف ٤ لاعبين على الأقل للبدء"
+  },
+  "roles_setup": {
+    "title": "اختيار الأدوار",
+    "assigned": "{selected}/{total} تم تعيينها",
+    "need_more": "نحتاج إلى {count} دور",
+    "too_many": "{count} أدوار زائدة",
+    "assign_btn": "تعيين الأدوار",
+    "faction_villager": "قروي",
+    "faction_werewolf": "مستذئب",
+    "faction_solo": "فردي",
+    "diff_beginner": "مبتدئ",
+    "diff_standard": "عادي",
+    "diff_expert": "خبير"
+  },
+  "roles_assign": {
+    "ready_title": "تم تعيين الأدوار!",
+    "ready_desc": "مرر الهاتف لكل لاعب ليرى دوره سرًا.",
+    "ready_instr": "سيضغط كل لاعب لرؤية دوره، ثم يمرر الهاتف للاعب التالي.",
+    "begin_btn": "بدء التوزيع",
+    "all_ready": "الجميع جاهز!",
+    "night_falls": "رأى جميع اللاعبين الـ {count} أدوارهم.\nيهبط الليل على القرية...",
+    "start_night_1": "بدء الليلة الأولى",
+    "progress": "لاعب {current} من {total}",
+    "pass_to": "مرر إلى",
+    "secret_warning": "فقط {name} يجب أن يرى الشاشة التالية.",
+    "peek_btn": "كشف الدور",
+    "hide_btn": "فهمت، إخفاء البطاقة",
+    "next_player": "فهمت — اللاعب التالي",
+    "all_done": "فهمت — اكتمل التوزيع!"
+  },
+  "night_screen": {
+    "wolves_chose_victim": "اختار المستذئبون ضحيتهم.",
+    "gml_second_target": "الذئب الكبير يستهدف ضحية ثانية.",
+    "investigate_log": "{roleName} يفحص {playerName}: {faction}",
+    "night_end_log": "انتهت الليلة {round}. تشرق الشمس على القرية.",
+    "night_end_title": "انتهت الليلة {round}",
+    "wolves_victim_chosen": "لقد اختار المستذئبون ضحيتهم...",
+    "night_peaceful": "تمر الليلة بسلام.",
+    "start_day": "بدء النهار",
+    "dashboard": "لوحة القيادة",
+    "night_badge": "الليلة {round}",
+    "step_badge": "الخطوة {current} / {total}"
+  },
+  "night_action": {
+    "witch_victim": "ضحية الليلة: {name}",
+    "witch_heal_btn": "استخدام جرعة الحياة ({charges} متبقية)",
+    "witch_heal_empty": "نفدت جرعة الحياة",
+    "witch_poison": "جرعة الموت متاحة ({charges}) — اختر هدفًا",
+    "wolf_victim": "ضحية الذئاب: {name}",
+    "wolf_kill_btn": "قتل",
+    "wolf_infect_btn": "عدوى",
+    "mute_on": "الصمت مفعل",
+    "mute_off": "الصمت معطل",
+    "infect_warning": "ستنضم الضحية سرًا إلى الذئاب (خاص)",
+    "no_wolf_victim": "لم يتم اختيار ضحية من قبل الذئاب الليلة.",
+    "salvateur_no_repeat": "لا يمكن حماية: {name} مرة أخرى",
+    "white_wolf_targets": "الأهداف المتاحة: الذئاب الحية ({count})",
+    "white_wolf_none": "— لا يوجد ذئب للإقصاء",
+    "gml_warning": "سيتم تعطيل هذه القوة إذا مات ذئب.",
+    "gml_prompt": "اختر ضحية ثانية (بالإضافة إلى الذئاب).",
+    "flute_tracker": "🎵 المسحورون: {charmed}/{total} لاعبين",
+    "flute_prompt": "اختر لاعبين للسحر.",
+    "thief_spare": "البطاقات الإضافية المتاحة:",
+    "target_12": "الهدف الأول: {t1} · الهدف الثاني: {t2}",
+    "select_target_2": "اختر الهدف الثاني",
+    "select_target_1": "اختر الهدف الأول",
+    "select_target": "اختر هدفًا:"
+  },
+  "day_screen": {
+    "day_badge": "اليوم {round}",
+    "night_summary_title": "ملخص الليلة",
+    "night_peaceful": "مرت الليلة بسلام. لا يوجد ضحايا.",
+    "start_discussion": "بدء المناقشة",
+    "go_to_nominations": "الانتقال للترشيحات",
+    "discussion_time": "وقت المناقشة",
+    "timer_pause": "إيقاف مؤقت",
+    "timer_resume": "استئناف",
+    "timer_reset": "إعادة تعيين",
+    "nominations_title": "الترشيحات",
+    "nominated_count": "{count} مرشحين",
+    "select_suspects": "اختر المشتبه بهم:",
+    "go_to_vote": "الانتقال للتصويت",
+    "vote_badge": "تصويت",
+    "candidate_count": "المرشح {current}/{total}",
+    "votes_against": "أصوات ضد:",
+    "votes_total": "{count} أصوات",
+    "select_voters": "اختر المصوتين:",
+    "next_candidate": "المرشح التالي",
+    "tally_votes": "فرز الأصوات",
+    "day_end_log": "انتهى اليوم {round}. يحل الليل...",
+    "village_voted": "صوتت القرية لإقصاء {name}.",
+    "tie_title": "تعادل!",
+    "confirm_elim_title": "تأكيد الإقصاء",
+    "tie_bouc": "تعادل! يتم التضحية بكبش الفداء ({name}) بدلاً من ذلك.",
+    "confirm_elim_msg": "صوتت القرية لإقصاء {name}. تأكيد؟",
+    "eliminate_btn": "إقصاء",
+    "vote_result": "نتيجة التصويت",
+    "sacrificed_bouc": "تم التضحية به (كبش الفداء)",
+    "most_votes": "حصل على أكبر عدد من الأصوات",
+    "reveal_idiot": "كشف أحمق القرية (ينجو)",
+    "role_revealed": "سيتم كشف الدور",
+    "role_hidden": "الدور مخفي",
+    "signal_suicide": "الإبلاغ عن انتحار",
+    "suicide_title": "من انتحر؟",
+    "suicide_confirm": "تصفية {name} وإنهاء اليوم؟"
+  },
+  "dashboard": {
+    "title": "لوحة القيادة",
+    "night_phase": "الليلة {round}",
+    "day_phase": "اليوم {round}",
+    "game_over": "نهاية اللعبة",
+    "setup": "الإعدادات",
+    "players": "اللاعبون",
+    "alive_count": "{alive} أحياء / {total} الإجمالي",
+    "mayor_hint": "اضغط لتعيين العمدة · اضغط مطولاً للخيارات",
+    "status_legend": "دليل الحالات",
+    "status_protected": "محمي",
+    "status_infected": "مصاب",
+    "status_raven": "علامة الغراب",
+    "status_charmed": "مسحور",
+    "status_no_vote": "لا يحق له التصويت",
+    "status_mayor": "العمدة",
+    "event_log": "سجل الأحداث",
+    "actions": "الإجراءات",
+    "go_night": "مرحلة الليل",
+    "go_day": "مرحلة النهار",
+    "end_game": "إنهاء اللعبة",
+    "end_game_title": "إنهاء اللعبة؟",
+    "end_game_msg": "هل أنت متأكد أنك تريد إنهاء هذه اللعبة؟ لا يمكن التراجع عن هذا الإجراء.",
+    "round": "{icon} الجولة {round}",
+    "no_events": "لا توجد أحداث بعد",
+    "villagers": "قرويون",
+    "total_alive": "{total} أحياء",
+    "wolves": "ذئاب"
+  },
+  "victory": {
+    "village_wins": "القرية تفوز!",
+    "village_desc": "لقد حدد القرويون جميع المستذئبين وقضوا عليهم!",
+    "wolves_win": "المستذئبون يفوزون!",
+    "wolves_desc": "افترس المستذئبون ما يكفي من القرويين للسيطرة.",
+    "white_wolf_wins": "الذئب الأبيض يفوز!",
+    "white_wolf_desc": "لقد قضى الذئب الأبيض على جميع اللاعبين الآخرين وسيطر.",
+    "flute_wins": "عازف المزمار يفوز!",
+    "flute_desc": "لقد سحر عازف المزمار القرية بأكملها. لحنه يتحكم في الجميع.",
+    "roles_reveal": "كشف الأدوار",
+    "unknown": "غير معروف",
+    "rounds": "جولات",
+    "players": "اللاعبون",
+    "survivors": "الناجون",
+    "replay": "إعادة اللعب (نفس اللاعبين)",
+    "new_game": "لعبة جديدة"
+  },
+  "home": {
+    "title": "LOUP GAROU",
+    "subtitle": "المدير",
+    "tagline": "مساعدك لإدارة لعبة مثالية",
+    "new_game": "لعبة جديدة",
+    "new_game_desc": "إعداد اللاعبين، تعيين الأدوار وبدء الجلسة",
+    "continue": "متابعة اللعبة",
+    "players_alive": "{alive}/{total} لاعبين أحياء",
+    "stat_night": "مرحلة الليل",
+    "stat_night_desc": "توجيه كل دور خطوة بخطوة",
+    "stat_day": "مرحلة النهار",
+    "stat_day_desc": "مؤقت، تصويت، وإقصاء",
+    "stat_dashboard": "لوحة القيادة",
+    "stat_dashboard_desc": "حالة اللعبة في لمحة",
+    "stat_victory": "الانتصار",
+    "stat_victory_desc": "اكتشاف تلقائي لشروط الفوز"
+  },
+  "common": {
+    "continue": "متابعة",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "hide": "إخفاء",
+    "no_target": "لا يوجد هدف متاح",
+    "skip": "تخطي",
+    "close": "إغلاق",
+    "yes": "نعم",
+    "no": "لا",
+    "player": "لاعب",
+    "players": "لاعبين",
+    "role": "دور",
+    "roles": "أدوار"
+  }
+}

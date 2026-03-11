@@ -1,0 +1,349 @@
+{
+  "roles": {
+    "villager": {
+      "name": "Villager",
+      "description": "You are a simple Villager. Your only weapon is your intuition.",
+      "action_prompt": "Sleeps peacefully."
+    },
+    "werewolf": {
+      "name": "Werewolf",
+      "description": "You devour a Villager each night with your pack.",
+      "action_prompt": "Choose a victim."
+    },
+    "alpha_werewolf": {
+      "name": "Alpha Werewolf",
+      "description": "The Leader of the Wolves wakes with the pack. If seen by the Seer, appears as a Villager.",
+      "action_prompt": "Alpha Wolf wakes with the other Wolves. Choose a victim."
+    },
+    "mystic_wolf": {
+      "name": "Mystic Wolf",
+      "description": "After the Wolves' phase, the Mystic Wolf can investigate a player to know their role.",
+      "action_prompt": "Mystic Wolf: choose a player to investigate."
+    },
+    "wolf_cub": {
+      "name": "Wolf Cub",
+      "description": "A young wolf. If the Wolf Cub is killed, the Wolves claim two victims the next night.",
+      "action_prompt": "The Wolf Cub wakes with the Wolves."
+    },
+    "seer": {
+      "name": "Seer",
+      "description": "Each night, you discover the true identity of a player.",
+      "action_prompt": "Choose a player to inspect."
+    },
+    "witch": {
+      "name": "Witch",
+      "description": "You have a healing potion and a poison potion.",
+      "action_prompt": "Use your potions?"
+    },
+    "savior": {
+      "name": "Savior",
+      "description": "Each night, you can protect one player from the Werewolves.",
+      "action_prompt": "Choose a player to protect."
+    },
+    "loup_noir": {
+      "name": "Black Wolf",
+      "description": "Once per game, you can infect a victim to turn them into a Werewolf.",
+      "action_prompt": "Infect the victim?"
+    },
+    "loup_blanc": {
+      "name": "White Wolf",
+      "description": "You win alone. Every other night, you can devour a Werewolf.",
+      "action_prompt": "Devour a Werewolf?"
+    },
+    "grand_mechant_loup": {
+      "name": "Big Bad Wolf",
+      "description": "As long as no Werewolf is dead, you can devour a second victim.",
+      "action_prompt": "Devour a second victim?"
+    },
+    "cupidon": {
+      "name": "Cupid",
+      "description": "On the first night, you choose two players to be lovers.",
+      "action_prompt": "Choose the lovers."
+    },
+    "chasseur": {
+      "name": "Hunter",
+      "description": "If you are killed, you must immediately kill another player.",
+      "action_prompt": "Avenge yourself!"
+    },
+    "corbeau": {
+      "name": "Raven",
+      "description": "Each night, you mark a player. They will have two votes against them.",
+      "action_prompt": "Mark a player."
+    },
+    "voleur": {
+      "name": "Thief",
+      "description": "On the first night, you can swap your card with one of the spare cards.",
+      "action_prompt": "Swap your card?"
+    },
+    "joueur_de_flute": {
+      "name": "Piper",
+      "description": "You win alone if all living players except you are charmed.",
+      "action_prompt": "Charm two players."
+    },
+    "ancien": {
+      "name": "Elder",
+      "description": "You survive the first Werewolf attack. If the village kills you, all Villagers lose their powers.",
+      "action_prompt": "Sleeps peacefully."
+    },
+    "idiot": {
+      "name": "Village Idiot",
+      "description": "If the village votes against you, you reveal your card and survive, but lose your right to vote.",
+      "action_prompt": "Sleeps peacefully."
+    },
+    "bouc": {
+      "name": "Scapegoat",
+      "description": "In case of a tie vote, you are eliminated instead.",
+      "action_prompt": "Sleeps peacefully."
+    },
+    "fille": {
+      "name": "Little Girl",
+      "description": "You can secretly spy on the Werewolves. Don't get caught!",
+      "action_prompt": "Sleeps peacefully."
+    }
+  },
+  "night_summary": {
+    "wolf_kill": "__REVIEW__ The Werewolves have devoured {player}.",
+    "nobody_died": "The sun rises and nobody has died tonight.",
+    "witch_heal": "__REVIEW__ The Witch used her healing potion to save a life.",
+    "witch_poison": "__REVIEW__ The Witch used her poison potion on {player}.",
+    "hunter_kill": "{player} avenged themselves by killing {target}.",
+    "lover_died": "{player} died of grief following the death of their lover."
+  },
+  "settings": {
+    "title": "Settings",
+    "experience": "Experience",
+    "sound_effects": "Sound Effects",
+    "haptic_feedback": "Haptic Feedback",
+    "language": "Language",
+    "game_rules": "Game Rules",
+    "discussion_timer": "Discussion Timer",
+    "tie_break_rule": "Tie Break Rule",
+    "revote": "Re-vote",
+    "no_elimination": "No elimination",
+    "scapegoat": "Scapegoat dies",
+    "about": "About",
+    "app": "App",
+    "version": "Version",
+    "built_with": "Built with",
+    "theme": "Theme",
+    "keep_awake": "Keep screen awake",
+    "default_mode": "Default Game Mode",
+    "mode_physical": "Physical Cards",
+    "mode_digital": "Full Digital",
+    "wake_order": "Wake Order",
+    "wake_standard": "Standard",
+    "wake_custom": "Custom",
+    "sorciere_defaults": "Default Sorcière Potions",
+    "heal_potions": "Healing Potions",
+    "poison_potions": "Poison Potions",
+    "house_rule_notice": "House rule default — standard rules use 1+1",
+    "backup_restore": "Backup / Restore",
+    "export_game": "Export Game State",
+    "import_game": "Import Game State",
+    "theme_dark": "Dark",
+    "theme_light": "Light",
+    "theme_high_contrast": "High Contrast"
+  },
+  "setup": {
+    "title": "Player Roster",
+    "subtitle_physical": "Physical Cards",
+    "subtitle_digital": "Full Digital",
+    "players_count": "{count} players",
+    "player_singular": "player",
+    "input_placeholder": "Name / Number to auto-generate...",
+    "config_session": "Session Configuration",
+    "witch_charges": "Witch — Potion Charges",
+    "heal_label": "Heal",
+    "poison_label": "Poison",
+    "thief_spares": "Thief — 2 Spare Cards",
+    "card_1": "Card 1",
+    "card_2": "Card 2",
+    "assign_roles": "Assign Roles ({count})",
+    "need_roles": "Assign Roles (Need 4+)",
+    "no_players": "No players",
+    "add_min_4": "Add at least 4 players to start"
+  },
+  "roles_setup": {
+    "title": "Select Roles",
+    "assigned": "{selected}/{total} roles assigned",
+    "need_more": "Need {count} more role(s)",
+    "too_many": "{count} too many roles",
+    "assign_btn": "Assign Roles",
+    "faction_villager": "Villager",
+    "faction_werewolf": "Werewolf",
+    "faction_solo": "Solo",
+    "diff_beginner": "Beginner",
+    "diff_standard": "Standard",
+    "diff_expert": "Expert"
+  },
+  "roles_assign": {
+    "ready_title": "Roles Assigned!",
+    "ready_desc": "Pass the phone to each player so they can secretly view their role.",
+    "ready_instr": "Each player will tap to peek at their role, then pass the phone to the next player.",
+    "begin_btn": "Begin Distribution",
+    "all_ready": "All Ready!",
+    "night_falls": "All {count} players have seen their roles.\nThe night falls on the village...",
+    "start_night_1": "Start Night 1",
+    "progress": "Player {current} of {total}",
+    "pass_to": "Pass to",
+    "secret_warning": "Only {name} should see the next screen.",
+    "peek_btn": "Peek at Role",
+    "hide_btn": "Got it, hide card",
+    "next_player": "Got it — Next Player",
+    "all_done": "Got it — All Done!"
+  },
+  "night_screen": {
+    "wolves_chose_victim": "Werewolves chose their victim.",
+    "gml_second_target": "Big Bad Wolf aims at a second target.",
+    "investigate_log": "{roleName} investigates {playerName}: {faction}",
+    "night_end_log": "Night {round} has ended. The sun rises on the village.",
+    "night_end_title": "Night {round} Ended",
+    "wolves_victim_chosen": "The Wolves have chosen their victim...",
+    "night_peaceful": "The night passes peacefully.",
+    "start_day": "Start the Day",
+    "dashboard": "Dashboard",
+    "night_badge": "Night {round}",
+    "step_badge": "Step {current} / {total}"
+  },
+  "night_action": {
+    "witch_victim": "Victim tonight: {name}",
+    "witch_heal_btn": "Use Healing Potion ({charges} left)",
+    "witch_heal_empty": "Healing Potion exhausted",
+    "witch_poison": "Death Potion available ({charges}) — select a target",
+    "wolf_victim": "Wolves' victim: {name}",
+    "wolf_kill_btn": "Kill",
+    "wolf_infect_btn": "Infect",
+    "mute_on": "Mute active",
+    "mute_off": "Mute inactive",
+    "infect_warning": "The victim will secretly join the Wolves (PRIVATE)",
+    "no_wolf_victim": "No victim chosen by Wolves tonight.",
+    "salvateur_no_repeat": "Cannot reprotect: {name}",
+    "white_wolf_targets": "Available targets: Alive Wolves ({count})",
+    "white_wolf_none": "— no Wolf to eliminate",
+    "gml_warning": "This power will be disabled if a Wolf dies.",
+    "gml_prompt": "Choose a 2nd victim (besides Wolves).",
+    "flute_tracker": "🎵 Charmed: {charmed}/{total} players",
+    "flute_prompt": "Choose 2 players to charm.",
+    "thief_spare": "Spare cards available:",
+    "target_12": "Target 1: {t1} · Target 2: {t2}",
+    "select_target_2": "Select 2nd target",
+    "select_target_1": "Select 1st target",
+    "select_target": "Select a target:"
+  },
+  "day_screen": {
+    "day_badge": "Day {round}",
+    "night_summary_title": "Night Summary",
+    "night_peaceful": "The night passed peacefully. No victims.",
+    "start_discussion": "Start Discussion",
+    "go_to_nominations": "Go to Nominations",
+    "discussion_time": "Discussion Time",
+    "timer_pause": "Pause",
+    "timer_resume": "Resume",
+    "timer_reset": "Reset",
+    "nominations_title": "Nominations",
+    "nominated_count": "{count} nominated",
+    "select_suspects": "Select suspects:",
+    "go_to_vote": "Proceed to Vote",
+    "vote_badge": "Vote",
+    "candidate_count": "Candidate {current}/{total}",
+    "votes_against": "Votes against:",
+    "votes_total": "{count} votes",
+    "select_voters": "Select voters:",
+    "next_candidate": "Next Candidate",
+    "tally_votes": "Tally Votes",
+    "day_end_log": "Day {round} ended. Night falls...",
+    "village_voted": "The village voted to eliminate {name}.",
+    "tie_title": "Tie!",
+    "confirm_elim_title": "Confirm Elimination",
+    "tie_bouc": "Tie! The Scapegoat ({name}) is sacrificed instead.",
+    "confirm_elim_msg": "The village voted to eliminate {name}. Confirm?",
+    "eliminate_btn": "Eliminate",
+    "vote_result": "Vote Result",
+    "sacrificed_bouc": "Sacrificed (Scapegoat)",
+    "most_votes": "received the most votes",
+    "reveal_idiot": "Reveal Village Idiot (Survives)",
+    "role_revealed": "Role will be revealed",
+    "role_hidden": "Role hidden",
+    "signal_suicide": "Signal Suicide",
+    "suicide_title": "Who committed suicide?",
+    "suicide_confirm": "Eliminate {name} and end the day?"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "night_phase": "Night {round}",
+    "day_phase": "Day {round}",
+    "game_over": "Game Over",
+    "setup": "Setup",
+    "players": "Players",
+    "alive_count": "{alive} alive / {total} total",
+    "mayor_hint": "Tap to assign Mayor · Long press for options",
+    "status_legend": "Status Legend",
+    "status_protected": "Protected",
+    "status_infected": "Infected",
+    "status_raven": "Raven Mark",
+    "status_charmed": "Charmed",
+    "status_no_vote": "No Vote",
+    "status_mayor": "Mayor",
+    "event_log": "Event Log",
+    "actions": "Actions",
+    "go_night": "Night Phase",
+    "go_day": "Day Phase",
+    "end_game": "End Game",
+    "end_game_title": "End Game?",
+    "end_game_msg": "Are you sure you want to end this game? This cannot be undone.",
+    "round": "{icon} Round {round}",
+    "no_events": "No events yet",
+    "villagers": "Villagers",
+    "total_alive": "{total} alive",
+    "wolves": "Wolves"
+  },
+  "victory": {
+    "village_wins": "Village Wins!",
+    "village_desc": "The villagers have identified and eliminated all the Werewolves!",
+    "wolves_win": "Werewolves Win!",
+    "wolves_desc": "The Werewolves have devoured enough villagers to take control.",
+    "white_wolf_wins": "The White Wolf Wins!",
+    "white_wolf_desc": "The White Wolf has eliminated all other players and reigns supreme.",
+    "flute_wins": "The Piper Wins!",
+    "flute_desc": "The Piper has charmed the entire village. Their melody controls everyone.",
+    "roles_reveal": "Role Reveal",
+    "unknown": "Unknown",
+    "rounds": "Rounds",
+    "players": "Players",
+    "survivors": "Survivors",
+    "replay": "Replay (Same Players)",
+    "new_game": "New Game"
+  },
+  "home": {
+    "title": "LOUP GAROU",
+    "subtitle": "Leader",
+    "tagline": "Your co-host for the perfect game",
+    "new_game": "New Game",
+    "new_game_desc": "Set up players, assign roles, and start a session",
+    "continue": "Continue Game",
+    "players_alive": "{alive}/{total} players alive",
+    "stat_night": "Night Phase",
+    "stat_night_desc": "Guide each role step by step",
+    "stat_day": "Day Phase",
+    "stat_day_desc": "Timer, votes, & eliminations",
+    "stat_dashboard": "Dashboard",
+    "stat_dashboard_desc": "Full game state at a glance",
+    "stat_victory": "Victory",
+    "stat_victory_desc": "Auto-detect win conditions"
+  },
+  "common": {
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "hide": "Hide",
+    "no_target": "No target available",
+    "skip": "Skip",
+    "close": "Close",
+    "yes": "Yes",
+    "no": "No",
+    "player": "Player",
+    "players": "Players",
+    "role": "Role",
+    "roles": "Roles"
+  }
+}
