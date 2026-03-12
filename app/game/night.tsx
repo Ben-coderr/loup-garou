@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -231,7 +232,7 @@ export default function NightScreen() {
     // ─── Night finished transition ───
     if (isFinished) {
         return (
-            <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+            <SafeAreaView style={styles.container}>
                 <View style={styles.centered}>
                     <View style={[styles.phaseIcon, { backgroundColor: Colors.mayor + '20' }]}>
                         <Ionicons name="sunny" size={56} color={Colors.mayor} />
@@ -303,15 +304,15 @@ export default function NightScreen() {
     })();
 
     return (
-        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+        <SafeAreaView style={styles.container}>
             {/* Header */}
-            <View style={styles.nightHeader}>
-                <View style={styles.roundBadge}>
+            <View style={[styles.nightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.roundBadge, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Ionicons name="moon" size={16} color={Colors.primaryLight} />
                     <Text style={styles.roundText}>{t('night_screen.night_badge', { round: currentRound })}</Text>
                 </View>
-                <Text style={styles.stepText}>{t('night_screen.step_badge', { current: nightActionIndex + 1, total: nightQueue.length })}</Text>
-                <View style={styles.headerActions}>
+                <Text style={[styles.stepText, isRTL && { textAlign: 'right' }]}>{t('night_screen.step_badge', { current: nightActionIndex + 1, total: nightQueue.length })}</Text>
+                <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity 
                         onPress={() => setShowRoles(!showRoles)} 
                         style={styles.leaderToggle}
@@ -365,7 +366,7 @@ export default function NightScreen() {
                                 <Text style={styles.specialLabel}>
                                     {t('night_action.wolf_victim', { name: players.find(p => p.id === werewolfVictimId)?.name || '' })}
                                 </Text>
-                                <View style={styles.toggleRow}>
+                                <View style={[styles.toggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <TouchableOpacity
                                         style={[styles.togglePill, !infectMode && styles.togglePillActive]}
                                         onPress={() => setInfectMode(false)}
@@ -469,8 +470,8 @@ export default function NightScreen() {
             {/* Player Selection */}
             {!isLoupNoir && !isVoleur && (
                 <>
-                    <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.sm}}>
-                        <Text style={[styles.selectLabel, {marginBottom: 0, paddingHorizontal: 0}]}>
+                    <View style={{flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.sm}}>
+                        <Text style={[styles.selectLabel, {marginBottom: 0, paddingHorizontal: 0}, isRTL && { textAlign: 'right' }]}>
                             {needsTwoTargets
                                 ? selectedTarget ? t('night_action.select_target_2') : t('night_action.select_target_1')
                                 : t('night_action.select_target')}
@@ -526,7 +527,7 @@ export default function NightScreen() {
             {isLoupNoir && <View style={styles.flex} />}
 
             {/* Bottom Actions */}
-            <View style={styles.bottomBar}>
+            <View style={[styles.bottomBar, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Button title={t('common.skip')} onPress={handleSkipRole} variant="ghost" size="md" />
                 <Button
                     title={t('common.confirm')}

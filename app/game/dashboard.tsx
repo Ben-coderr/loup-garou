@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -16,7 +17,7 @@ import { ConfirmModal } from '../../components/ui/ConfirmModal';
 
 export default function DashboardScreen() {
     const router = useRouter();
-    const { t } = useTranslation();
+    const { t, isRTL } = useTranslation();
     const {
         players, assignedRoles, currentPhase, currentRound,
         events, lovers, mayorId, undo, undoStack,
@@ -54,15 +55,15 @@ export default function DashboardScreen() {
         <SafeAreaView style={styles.container}>
           <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+                    <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={Colors.primary} />
                 </TouchableOpacity>
-                <View>
-                    <Text style={styles.headerTitle}>{t('dashboard.title')}</Text>
-                    <Text style={styles.headerSubtitle}>{phaseLabel}</Text>
+                <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
+                    <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('dashboard.title')}</Text>
+                    <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>{phaseLabel}</Text>
                 </View>
-                <View style={styles.headerActions}>
+                <View style={[styles.headerActions, isRTL && { marginLeft: 0, marginRight: 'auto', flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity
                         style={styles.iconBtn}
                         onPress={() => setShowRoles(!showRoles)}
@@ -92,7 +93,7 @@ export default function DashboardScreen() {
 
                 {/* Player Grid */}
                 <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
+                    <View style={[styles.sectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Text style={styles.sectionTitle}>{t('dashboard.players')}</Text>
                         <Text style={styles.sectionMeta}>
                             {t('dashboard.alive_count', { alive: players.filter(p => p.isAlive).length, total: players.length })}
@@ -128,12 +129,12 @@ export default function DashboardScreen() {
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>{t('dashboard.status_legend')}</Text>
                     <View style={styles.legendGrid}>
-                        <View style={styles.legendRow}><Ionicons name="shield-checkmark" size={14} color={Colors.alive} /><Text style={styles.legendItem}>{t('dashboard.status_protected')}</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="bug" size={14} color={Colors.werewolf} /><Text style={styles.legendItem}>{t('dashboard.status_infected')}</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="flash" size={14} color={Colors.warning} /><Text style={styles.legendItem}>{t('dashboard.status_raven')}</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="musical-notes" size={14} color={Colors.lover} /><Text style={styles.legendItem}>{t('dashboard.status_charmed')}</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="ban" size={14} color={Colors.deadRed} /><Text style={styles.legendItem}>{t('dashboard.status_no_vote')}</Text></View>
-                        <View style={styles.legendRow}><Ionicons name="star" size={14} color={Colors.mayor} /><Text style={styles.legendItem}>{t('dashboard.status_mayor')}</Text></View>
+                        <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}><Ionicons name="shield-checkmark" size={14} color={Colors.alive} /><Text style={styles.legendItem}>{t('dashboard.status_protected')}</Text></View>
+                        <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}><Ionicons name="bug" size={14} color={Colors.werewolf} /><Text style={styles.legendItem}>{t('dashboard.status_infected')}</Text></View>
+                        <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}><Ionicons name="flash" size={14} color={Colors.warning} /><Text style={styles.legendItem}>{t('dashboard.status_raven')}</Text></View>
+                        <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}><Ionicons name="musical-notes" size={14} color={Colors.lover} /><Text style={styles.legendItem}>{t('dashboard.status_charmed')}</Text></View>
+                        <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}><Ionicons name="ban" size={14} color={Colors.deadRed} /><Text style={styles.legendItem}>{t('dashboard.status_no_vote')}</Text></View>
+                        <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}><Ionicons name="star" size={14} color={Colors.mayor} /><Text style={styles.legendItem}>{t('dashboard.status_mayor')}</Text></View>
                     </View>
                 </View>
 
@@ -146,7 +147,7 @@ export default function DashboardScreen() {
                 {/* Game Controls */}
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>{t('dashboard.actions')}</Text>
-                    <View style={styles.actionsRow}>
+                    <View style={[styles.actionsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                         {currentPhase === 'night' && (
                             <Button
                                 title={t('dashboard.go_night')}

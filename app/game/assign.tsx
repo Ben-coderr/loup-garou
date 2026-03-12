@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -11,11 +12,14 @@ import { Button } from '../../components/ui/Button';
 import { getRoleImage } from '../../constants/roleImages';
 import { Image } from 'react-native';
 import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
+import { broadcastRoles, getConnectedPlayers } from '../../utils/server';
+import { useMultiplayerStore } from '../../store/multiplayerStore';
 
 export default function AssignScreen() {
     const router = useRouter();
     const { t, isRTL } = useTranslation();
-    const { players, assignedRoles, assignRoles, startGame } = useGameStore();
+    const { players, assignedRoles, assignRoles, startGame, gameMode } = useGameStore();
+    const { isHost, connectedPlayers: mpPlayers } = useMultiplayerStore();
     const [currentPlayerIdx, setCurrentPlayerIdx] = useState(-1); // -1 = not started
     const [showingRole, setShowingRole] = useState(false);
     const [allAssigned, setAllAssigned] = useState(false);
@@ -24,6 +28,35 @@ export default function AssignScreen() {
     React.useEffect(() => {
         assignRoles();
     }, []);
+
+    // In multiplayer mode: broadcast roles to all connected players and skip the pass-the-phone flow
+    React.useEffect(() => {
+        if (gameMode === 'multiplayer' && isHost && Object.keys(assignedRoles).length > 0) {
+            // Build the assignment map: mpPlayerId -> role info
+            const assignments: Record<string, { roleId: string; roleName: string; faction: string; description: string }> = {};
+            const mpPlayersList = getConnectedPlayers();
+            
+            // Map game store players (by index) to multiplayer players (by index)
+            players.forEach((player, index) => {
+                const roleId = assignedRoles[player.id];
+                const role = roleId ? ROLE_MAP[roleId] : null;
+                const mpPlayer = mpPlayersList[index];
+                if (role && mpPlayer) {
+                    assignments[mpPlayer.id] = {
+                        roleId: role.id,
+                        roleName: t(`roles.${role.id}.name` as TranslationKey),
+                        faction: role.faction,
+                        description: t(`roles.${role.id}.description` as TranslationKey),
+                    };
+                }
+            });
+
+            broadcastRoles(assignments);
+            
+            // Skip the pass-the-phone flow; go straight to game start
+            setAllAssigned(true);
+        }
+    }, [assignedRoles, gameMode, isHost]);
 
     const currentPlayer = currentPlayerIdx >= 0 ? players[currentPlayerIdx] : null;
     const currentRole = currentPlayer ? ROLE_MAP[assignedRoles[currentPlayer.id]] : null;
@@ -58,7 +91,7 @@ export default function AssignScreen() {
     // Pre-start screen
     if (currentPlayerIdx === -1) {
         return (
-            <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+            <SafeAreaView style={styles.container}>
                 <View style={styles.centered}>
                     <View style={styles.bigIcon}>
                         <Ionicons name="shuffle" size={64} color={Colors.primary} />
@@ -85,7 +118,7 @@ export default function AssignScreen() {
     // All assigned — ready to start
     if (allAssigned) {
         return (
-            <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+            <SafeAreaView style={styles.container}>
                 <View style={styles.centered}>
                     <View style={[styles.bigIcon, { backgroundColor: Colors.alive + '20' }]}>
                         <Ionicons name="checkmark-circle" size={64} color={Colors.alive} />
@@ -108,7 +141,7 @@ export default function AssignScreen() {
 
     // Role peek screen
     return (
-        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+        <SafeAreaView style={styles.container}>
             {/* Progress */}
             <View style={styles.progressBar}>
                 <View style={[styles.progressFill, { width: `${((currentPlayerIdx + 1) / players.length) * 100}%` }, isRTL && { right: 0, position: 'absolute' }]} />

@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../ui/ThemedText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GameEvent } from '../../types';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
@@ -22,7 +23,7 @@ const EVENT_ICONS: Record<string, { name: string; color: string }> = {
 };
 
 export function EventLog({ events, maxHeight = 300 }: EventLogProps) {
-    const { t } = useTranslation();
+    const { t, isRTL } = useTranslation();
     const reversedEvents = [...events].reverse();
 
     if (events.length === 0) {
@@ -39,13 +40,13 @@ export function EventLog({ events, maxHeight = 300 }: EventLogProps) {
             {reversedEvents.map((item, index) => {
                 const iconDef = EVENT_ICONS[item.type] || { name: 'information-circle', color: Colors.textMuted };
                 return (
-                    <View key={item.id} style={[styles.eventRow, index > 0 && { marginTop: Spacing.sm }]}>
+                    <View key={item.id} style={[styles.eventRow, index > 0 && { marginTop: Spacing.sm }, isRTL && { flexDirection: 'row-reverse' }]}>
                         <View style={[styles.iconDot, { backgroundColor: iconDef.color + '20' }]}>
                             <Ionicons name={iconDef.name as any} size={14} color={iconDef.color} />
                         </View>
-                        <View style={styles.eventContent}>
+                        <View style={[styles.eventContent, isRTL && { alignItems: 'flex-end' }]}>
                             <Text style={styles.eventText}>{item.description}</Text>
-                            <Text style={styles.eventMeta}>
+                            <Text style={[styles.eventMeta, isRTL && { textAlign: 'right' }]}>
                                 {t('dashboard.round', { icon: item.phase === 'night' ? '🌙' : '☀️', round: item.round })}
                             </Text>
                         </View>

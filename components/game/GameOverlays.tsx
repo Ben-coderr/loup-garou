@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../ui/ThemedText';
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Modal, Animated, Easing, Image, ScrollView } from 'react-native';
+import { View, StyleSheet, Modal, Animated, Easing, Image, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';

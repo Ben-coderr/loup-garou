@@ -1,13 +1,18 @@
-import { Audio } from 'expo-av';
+let Audio: any = null;
+try {
+    Audio = require('expo-av').Audio;
+} catch (e) {
+    console.warn("expo-av not found or failed to load. Audio features will be disabled.");
+}
+
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../store/settingsStore';
-
-let backgroundMusic: Audio.Sound | null = null;
+let backgroundMusic: any = null;
 let isMusicInitialized = false;
 
 // Initialize audio settings
 export const initAudio = async () => {
-    if (isMusicInitialized) return;
+    if (isMusicInitialized || !Audio) return;
     
     try {
         await Audio.setAudioModeAsync({
@@ -23,6 +28,8 @@ export const initAudio = async () => {
 
 // Play or stop background music based on settings
 export const updateBackgroundMusic = async () => {
+    if (!Audio) return;
+    
     const { soundEnabled } = useSettingsStore.getState();
 
     if (soundEnabled) {

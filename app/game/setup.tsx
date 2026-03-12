@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Animated } from 'react-native';
+import { View, TextInput, FlatList, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -70,16 +71,16 @@ export default function SetupScreen() {
     const roleOptions = SELECTABLE_ROLES.filter(r => r.id !== 'voleur' && r.id !== 'thief');
 
     return (
-        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+        <SafeAreaView style={styles.container}>
             <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
                 {/* Header */}
-                <View style={styles.header}>
+                <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+                        <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={Colors.primary} />
                     </TouchableOpacity>
-                    <View style={styles.headerTextBlock}>
-                        <Text style={styles.headerTitle}>{t('setup.title')}</Text>
-                        <Text style={styles.headerSubtitle}>
+                    <View style={[styles.headerTextBlock, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('setup.title')}</Text>
+                        <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>
                             {gameMode === 'physical' ? t('setup.subtitle_physical') : t('setup.subtitle_digital')} · {t('setup.players_count', { count: players.length })}
                         </Text>
                     </View>
@@ -90,11 +91,11 @@ export default function SetupScreen() {
 
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
                     {/* Name Input */}
-                    <View style={styles.inputRow}>
-                        <View style={styles.inputContainer}>
+                    <View style={[styles.inputRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={[styles.inputContainer, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Ionicons name="person-add" size={20} color={Colors.textMuted} />
                             <TextInput
-                                style={[styles.input, isRTL && { textAlign: 'right' }]}
+                                style={styles.input}
                                 placeholder={t('setup.input_placeholder')}
                                 placeholderTextColor={Colors.textMuted}
                                 value={nameInput}
@@ -116,7 +117,7 @@ export default function SetupScreen() {
                     </View>
 
                     {/* Quick Generate Row */}
-                    <View style={styles.quickGenRow}>
+                    <View style={[styles.quickGenRow, isRTL && { flexDirection: 'row-reverse' }]}>
                         <TouchableOpacity
                             style={styles.quickGenBtn}
                             onPress={() => {
@@ -128,7 +129,7 @@ export default function SetupScreen() {
                                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                             }}
                         >
-                            <Text style={styles.quickGenText}>+5 Joueurs</Text>
+                            <Text style={styles.quickGenText}>{t('setup.add_5')}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.quickGenBtn}
@@ -141,7 +142,7 @@ export default function SetupScreen() {
                                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                             }}
                         >
-                            <Text style={styles.quickGenText}>+10 Joueurs</Text>
+                            <Text style={styles.quickGenText}>{t('setup.add_10')}</Text>
                         </TouchableOpacity>
                     </View>
 
@@ -159,7 +160,7 @@ export default function SetupScreen() {
                     {/* Session Config Banner */}
                     {(hasWitch || hasVoleur) && (
                         <TouchableOpacity
-                            style={styles.configBanner}
+                            style={[styles.configBanner, isRTL && { flexDirection: 'row-reverse' }]}
                             onPress={() => setShowConfig(!showConfig)}
                             activeOpacity={0.8}
                         >
@@ -174,7 +175,7 @@ export default function SetupScreen() {
                             {hasWitch && (
                                 <View style={styles.configSection}>
                                     <Text style={styles.configTitle}>{t('setup.witch_charges')}</Text>
-                                    <View style={styles.chargeRow}>
+                                    <View style={[styles.chargeRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <Text style={styles.chargeLabel}>{t('setup.heal_label')}</Text>
                                         <View style={styles.chargeOptions}>
                                             {CHARGE_OPTIONS.map(n => (
@@ -189,7 +190,7 @@ export default function SetupScreen() {
                                             ))}
                                         </View>
                                     </View>
-                                    <View style={styles.chargeRow}>
+                                    <View style={[styles.chargeRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <Text style={styles.chargeLabel}>{t('setup.poison_label')}</Text>
                                         <View style={styles.chargeOptions}>
                                             {CHARGE_OPTIONS.map(n => (

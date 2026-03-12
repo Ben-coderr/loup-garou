@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Easing, Image } from 'react-native';
+import { View, StyleSheet, ScrollView, Animated, Easing, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -15,11 +16,11 @@ import { useTranslation } from '../../hooks/useTranslation';
 
 export default function VictoryScreen() {
     const router = useRouter();
-    const { t } = useTranslation();
     const {
         players, assignedRoles, winningFaction, winnerRoleId, currentRound,
         startedAt, endedAt, newGameSamePlayers, resetGame, gameMode,
     } = useGameStore();
+    const { t, isRTL } = useTranslation();
 
     const scaleAnim = useRef(new Animated.Value(0)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -106,11 +107,11 @@ export default function VictoryScreen() {
                             const role = ROLE_MAP[assignedRoles[player.id]];
                             const factionColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.secondary : Colors.villager;
                             return (
-                                <View key={player.id} style={styles.revealRow}>
+                                <View key={player.id} style={[styles.revealRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={[styles.statusDot, { backgroundColor: player.isAlive ? Colors.alive : Colors.dead }]} />
                                     <Image source={getRoleImage(role?.id, role?.faction === 'werewolf' ? 'wolf' : 'village')} style={styles.revealRoleImage} />
                                     <Text style={[styles.revealName, !player.isAlive && styles.deadName]}>{player.name}</Text>
-                                    <View style={[styles.revealBadge, { backgroundColor: factionColor + '20' }]}>
+                                    <View style={[styles.revealBadge, { backgroundColor: factionColor + '20' }, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <Ionicons name={role?.icon as any || 'person'} size={14} color={factionColor} />
                                         <Text style={[styles.revealRole, { color: factionColor }]}>{role ? t(`roles.${role.id}.name` as any) : t('victory.unknown')}</Text>
                                     </View>
@@ -120,7 +121,7 @@ export default function VictoryScreen() {
                     </View>
 
                     {/* Stats */}
-                    <View style={styles.statsRow}>
+                    <View style={[styles.statsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{currentRound}</Text>
                             <Text style={styles.statLabel}>{t('victory.rounds')}</Text>

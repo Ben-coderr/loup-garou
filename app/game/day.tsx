@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Modal } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Image, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -83,13 +84,13 @@ export default function DayScreen() {
                                 }
 
                                 return (
-                                    <View key={idx} style={styles.summaryRow}>
+                                    <View key={idx} style={[styles.summaryRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                         {iconSource ? (
                                             <Image source={iconSource} style={styles.summaryIcon} />
                                         ) : (
                                             <View style={styles.summaryIconPlaceholder} />
                                         )}
-                                        <Text style={styles.summaryText}>{event.description}</Text>
+                                        <Text style={[styles.summaryText, isRTL && { textAlign: 'right' }]}>{event.description}</Text>
                                     </View>
                                 );
                             })
@@ -121,12 +122,12 @@ export default function DayScreen() {
     if (subPhase === 'discussion') {
         return (
             <SafeAreaView style={styles.container}>
-                <View style={styles.nightHeader}>
-                    <View style={[styles.roundBadge, { backgroundColor: Colors.daySky + '30' }]}>
+                <View style={[styles.nightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.roundBadge, { backgroundColor: Colors.daySky + '30' }, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Ionicons name="sunny" size={16} color={Colors.mayor} />
                         <Text style={[styles.roundText, { color: Colors.mayor }]}>{t('day_screen.day_badge', { round: currentRound })}</Text>
                     </View>
-                    <View style={styles.headerActions}>
+                    <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse', marginLeft: 0, marginRight: 'auto' }]}>
                         <TouchableOpacity 
                             onPress={() => setShowRoles(!showRoles)} 
                             style={styles.leaderToggle}
@@ -152,7 +153,7 @@ export default function DayScreen() {
                         <View style={[styles.timerFill, { width: `${timer.progress * 100}%`, backgroundColor: timer.progress < 0.25 ? Colors.danger : Colors.primary }, isRTL && { right: 0, position: 'absolute' }]} />
                     </View>
 
-                    <View style={styles.timerControls}>
+                    <View style={[styles.timerControls, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Button
                             title={timer.isRunning ? t('day_screen.timer_pause') : t('day_screen.timer_resume')}
                             onPress={timer.isRunning ? timer.pause : timer.start}
@@ -196,7 +197,7 @@ export default function DayScreen() {
                 >
                     <View style={styles.modalOverlay}>
                         <View style={styles.modalContent}>
-                            <View style={styles.modalHeader}>
+                            <View style={[styles.modalHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Text style={styles.modalTitle}>{t('day_screen.suicide_title')}</Text>
                                 <TouchableOpacity onPress={() => setIsSuicideSelecting(false)}>
                                     <Ionicons name="close" size={24} color={Colors.textPrimary} />
@@ -252,13 +253,13 @@ export default function DayScreen() {
 
         return (
             <SafeAreaView style={styles.container}>
-                <View style={styles.nightHeader}>
-                    <View style={[styles.roundBadge, { backgroundColor: Colors.daySky + '30' }]}>
+                <View style={[styles.nightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.roundBadge, { backgroundColor: Colors.daySky + '30' }, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Ionicons name="hand-left" size={16} color={Colors.primary} />
                         <Text style={[styles.roundText, { color: Colors.primary }]}>{t('day_screen.nominations_title')}</Text>
                     </View>
-                    <Text style={styles.stepText}>{t('day_screen.nominated_count', { count: nominations.length })}</Text>
-                    <View style={styles.headerActions}>
+                    <Text style={[styles.stepText, isRTL && { textAlign: 'right' }]}>{t('day_screen.nominated_count', { count: nominations.length })}</Text>
+                    <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse', marginLeft: 0, marginRight: 'auto' }]}>
                         <TouchableOpacity 
                             onPress={() => setShowRoles(!showRoles)} 
                             style={styles.leaderToggle}
@@ -274,8 +275,8 @@ export default function DayScreen() {
                     </View>
                 </View>
 
-                <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.sm, marginTop: Spacing.lg}}>
-                    <Text style={[styles.selectLabel, {marginBottom: 0, paddingHorizontal: 0, marginTop: 0}]}>{t('day_screen.select_suspects')}</Text>
+                <View style={{flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.sm, marginTop: Spacing.lg}}>
+                    <Text style={[styles.selectLabel, {marginBottom: 0, paddingHorizontal: 0, marginTop: 0}, isRTL && { textAlign: 'right' }]}>{t('day_screen.select_suspects')}</Text>
                 </View>
                 <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
                     {alivePlayers.map(player => (
@@ -398,15 +399,15 @@ export default function DayScreen() {
 
         return (
             <SafeAreaView style={styles.container}>
-                <View style={styles.nightHeader}>
-                    <View style={[styles.roundBadge, { backgroundColor: Colors.danger + '20' }]}>
+                <View style={[styles.nightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.roundBadge, { backgroundColor: Colors.danger + '20' }, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Ionicons name="hand-left" size={16} color={Colors.danger} />
                         <Text style={[styles.roundText, { color: Colors.danger }]}>{t('day_screen.vote_badge')}</Text>
                     </View>
-                    <Text style={styles.stepText}>
+                    <Text style={[styles.stepText, isRTL && { textAlign: 'right' }]}>
                         {t('day_screen.candidate_count', { current: currentCandidateIndex + 1, total: nominations.length })}
                     </Text>
-                    <View style={styles.headerActions}>
+                    <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse', marginLeft: 0, marginRight: 'auto' }]}>
                         <TouchableOpacity 
                             onPress={() => setShowRoles(!showRoles)} 
                             style={styles.leaderToggle}
@@ -422,7 +423,7 @@ export default function DayScreen() {
                     </View>
                 </View>
 
-                <View style={styles.votingHeader}>
+                <View style={[styles.votingHeader, isRTL && { alignItems: 'center' }]}>
                     <Text style={styles.votingFor}>{t('day_screen.votes_against')}</Text>
                     <Text style={styles.candidateName}>{currentCandidate?.name}</Text>
                     <Text style={styles.voteTotal}>{t('day_screen.votes_total', { count: getVoteCount(activeCandidate || '') })}</Text>
@@ -499,7 +500,7 @@ export default function DayScreen() {
                     phase: 'day',
                     type: isSuicideAction ? 'elimination' : 'vote',
                     description: isSuicideAction 
-                        ? `${eliminatedPlayer?.name} has committed suicide.`
+                        ? t('day_screen.suicide_log', { name: eliminatedPlayer?.name || '' })
                         : t('day_screen.village_voted', { name: eliminatedPlayer?.name || '' }),
                     playerId: confirmElim as string,
                     isPublic: true,

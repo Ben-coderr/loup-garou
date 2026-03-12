@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../ui/ThemedText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -11,9 +12,9 @@ interface FactionCounterProps {
 }
 
 export function FactionCounter({ werewolves, villagers, total }: FactionCounterProps) {
-    const { t } = useTranslation();
+    const { t, isRTL } = useTranslation();
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, isRTL && { flexDirection: 'row-reverse' }]}>
             {/* Villagers */}
             <View style={styles.factionBlock}>
                 <View style={[styles.iconCircle, { backgroundColor: Colors.villager + '25' }]}>

@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -92,20 +93,20 @@ export default function RolesScreen() {
         const factionColor = item.faction === 'werewolf' ? Colors.werewolf : item.faction === 'solo' ? Colors.accent : Colors.villager;
 
         return (
-            <View style={[styles.roleRow, count > 0 && { borderColor: factionColor + '50' }]}>
+            <View style={[styles.roleRow, count > 0 && { borderColor: factionColor + '50' }, isRTL && { flexDirection: 'row-reverse' }]}>
                 {/* Role image 64×64 */}
                 <Image
                     source={getRoleImage(item.id, item.faction === 'werewolf' ? 'wolf' : 'village')}
                     style={styles.roleImage}
                     resizeMode="cover"
                 />
-                <View style={styles.roleInfo}>
+                <View style={[styles.roleInfo, isRTL && { alignItems: 'flex-end' }]}>
                     <Text style={styles.roleName}>{t(`roles.${item.id}.name` as TranslationKey)}</Text>
                     <Text style={[styles.roleFaction, { color: factionColor }]}>
                         {item.faction === 'werewolf' ? t('roles_setup.faction_werewolf') : item.faction === 'solo' ? t('roles_setup.faction_solo') : t('roles_setup.faction_villager')}
                     </Text>
                 </View>
-                <View style={styles.roleControls}>
+                <View style={[styles.roleControls, isRTL && { flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity
                         onPress={() => removeRole(item.id)}
                         disabled={count === 0}
@@ -127,16 +128,16 @@ export default function RolesScreen() {
     };
 
     return (
-        <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+        <SafeAreaView style={styles.container}>
           <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+                    <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={Colors.primary} />
                 </TouchableOpacity>
-                <View style={isRTL ? { alignItems: 'flex-end' } : {}}>
-                    <Text style={styles.headerTitle}>{t('roles_setup.title')}</Text>
-                    <Text style={styles.headerSubtitle}>{t('roles_setup.assigned', { selected: totalSelected, total: playerCount })}</Text>
+                <View style={[styles.headerText, isRTL && { alignItems: 'flex-end' }]}>
+                    <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('roles_setup.title')}</Text>
+                    <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>{t('roles_setup.assigned', { selected: totalSelected, total: playerCount })}</Text>
                 </View>
                 <View style={[styles.countBadge, isBalanced && styles.countBadgeOk]}>
                     <Text style={[styles.countText, isBalanced && styles.countTextOk]}>
@@ -146,7 +147,7 @@ export default function RolesScreen() {
             </View>
 
             {/* Auto-Balance Presets */}
-            <View style={styles.presetsRow}>
+            <View style={[styles.presetsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 {difficulties.map(d => (
                     <TouchableOpacity
                         key={d.key}
@@ -215,6 +216,9 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.border,
     },
+    headerText: {
+        flex: 1,
+    },
     headerTitle: {
         fontSize: FontSize.xl,
         fontWeight: '800',
@@ -225,7 +229,6 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary,
     },
     countBadge: {
-        marginLeft: 'auto',
         backgroundColor: Colors.warning + '20',
         paddingHorizontal: Spacing.md,
         paddingVertical: Spacing.xs,
