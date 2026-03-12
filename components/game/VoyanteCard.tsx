@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 
 interface VoyanteCardProps {
     player: Player;
-    roleId?: string; // If known/inspected
+    roleId?: string;
     isFlipped: boolean;
     isDisabled: boolean;
     onFlip: () => void;
@@ -57,12 +57,12 @@ export function VoyanteCard({ player, roleId, isFlipped, isDisabled, onFlip }: V
     };
 
     const roleData = roleId ? ROLE_MAP[roleId] : undefined;
-    
+
     let factionColor = Colors.surfaceElevated;
     if (roleData) {
-        if (roleData.faction === 'villager') factionColor = 'rgba(59, 130, 246, 0.15)'; // Blue tint
-        else if (roleData.faction === 'werewolf') factionColor = 'rgba(239, 68, 68, 0.15)'; // Red tint
-        else factionColor = 'rgba(168, 85, 247, 0.15)'; // Purple/Solo tint
+        if (roleData.faction === 'villager') factionColor = Colors.villager + '25';
+        else if (roleData.faction === 'werewolf') factionColor = Colors.werewolf + '25';
+        else factionColor = Colors.primary + '25';
     }
 
     return (
@@ -84,7 +84,7 @@ export function VoyanteCard({ player, roleId, isFlipped, isDisabled, onFlip }: V
                     <Text style={styles.revealedName} numberOfLines={1}>{player.name}</Text>
                     {roleData ? (
                         <>
-                            <Ionicons name={roleData.icon as any} size={40} color={roleData.faction === 'werewolf' ? Colors.werewolf : roleData.faction === 'solo' ? Colors.accent : Colors.villager} />
+                            <Ionicons name={roleData.icon as any} size={40} color={roleData.faction === 'werewolf' ? Colors.werewolf : roleData.faction === 'solo' ? Colors.secondary : Colors.villager} />
                             <Text style={styles.revealedRole}>{t(`roles.${roleId}.name` as TranslationKey)}</Text>
                         </>
                     ) : (
@@ -116,13 +116,13 @@ const styles = StyleSheet.create({
         padding: Spacing.md,
         borderWidth: 1,
         borderColor: Colors.border,
-        ...Shadow.md,
+        ...Shadow.lg,
     },
     cardFaceDown: {
         backgroundColor: Colors.surfaceElevated,
     },
     cardFaceUp: {
-        // backgroundColor set dynamically based on faction
+        // backgroundColor set dynamically
     },
     hiddenText: {
         color: Colors.textMuted,

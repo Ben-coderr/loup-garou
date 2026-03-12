@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
 import { useTranslation } from '../../hooks/useTranslation';
 
 interface FactionCounterProps {
@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
         paddingVertical: Spacing.md,
         paddingHorizontal: Spacing.lg,
         gap: Spacing.lg,
+        ...Shadow.lg,
     },
     factionBlock: {
         alignItems: 'center',

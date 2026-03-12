@@ -44,7 +44,7 @@ export function PlayerCard({
 
     const getStatusColor = () => {
         if (!player.isAlive) return Colors.dead;
-        return Colors.alive;
+        return Colors.accent;
     };
 
     const initials = player.name.substring(0, 2).toUpperCase();
@@ -66,7 +66,7 @@ export function PlayerCard({
                 </Text>
                 {player.isMayor && <Ionicons name="star" size={12} color={Colors.mayor} />}
                 {player.isLover && <Ionicons name="heart" size={12} color={Colors.lover} />}
-                {!player.isAlive && <Ionicons name="close-circle" size={14} color={Colors.deadRed} />}
+                {!player.isAlive && <Ionicons name="close-circle" size={14} color={Colors.danger} />}
             </TouchableOpacity>
         );
     }
@@ -105,28 +105,28 @@ export function PlayerCard({
                 {player.name}
             </Text>
 
-            {/* v3.0: Badges Row */}
+            {/* Badges Row */}
             <View style={styles.badgesRow}>
-                {player.isProtected && <Ionicons name="shield-checkmark" size={12} color={Colors.alive} />}
+                {player.isProtected && <Ionicons name="shield-checkmark" size={12} color={Colors.accent} />}
                 {player.isInfected && <Ionicons name="bug" size={12} color={Colors.werewolf} />}
                 {player.ravenMark && <Ionicons name="flash" size={12} color={Colors.warning} />}
                 {player.isCharmed && <Ionicons name="musical-notes" size={12} color={Colors.lover} />}
-                {player.canVote === false && <Ionicons name="ban" size={12} color={Colors.deadRed} />}
+                {player.canVote === false && <Ionicons name="ban" size={12} color={Colors.danger} />}
             </View>
 
             {/* Dead overlay */}
             {!player.isAlive && (
                 <View style={styles.deadOverlay}>
-                    <Ionicons name="skull" size={20} color={Colors.deadRed} />
+                    <Ionicons name="skull" size={20} color={Colors.danger} />
                 </View>
             )}
 
-            {/* v3.0: Role Image Overlay (replacing small chip) */}
+            {/* Role Image Overlay */}
             {showRole && role && (
                 <View style={[styles.roleOverlay, !player.isAlive && { opacity: 0.5 }]}>
-                    <Image 
-                        source={getRoleImage(role.id, role.faction === 'werewolf' ? 'wolf' : 'village')} 
-                        style={styles.roleOverlayImage} 
+                    <Image
+                        source={getRoleImage(role.id, role.faction === 'werewolf' ? 'wolf' : 'village')}
+                        style={styles.roleOverlayImage}
                         resizeMode="cover"
                     />
                 </View>
@@ -135,7 +135,7 @@ export function PlayerCard({
             {/* Dead overlay */}
             {!player.isAlive && (
                 <View style={styles.deadOverlay}>
-                    <Ionicons name="skull" size={20} color={Colors.deadRed} />
+                    <Ionicons name="skull" size={20} color={Colors.danger} />
                 </View>
             )}
         </TouchableOpacity>
@@ -153,6 +153,7 @@ const styles = StyleSheet.create({
         width: 90,
         height: 110,
         position: 'relative',
+        ...Shadow.sm,
     },
     selected: {
         backgroundColor: Colors.primary + '15',

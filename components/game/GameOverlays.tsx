@@ -55,7 +55,7 @@ export function GameOverlays() {
     const handleConfirmHunterKill = () => {
         if (!hunterTarget) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        eliminatePlayer(hunterTarget, 'day', true); // Kill target and reveal their role instantly
+        eliminatePlayer(hunterTarget, 'day', true);
         clearHunterKill();
         setHunterTarget(null);
     };
@@ -66,26 +66,27 @@ export function GameOverlays() {
             <Modal transparent visible={!!currentRevealId} animationType="fade">
                 <View style={styles.overlayCentered}>
                     <Animated.View style={[styles.modalCard, { transform: [{ scale: scaleAnim }] }]}>
+                        <View style={styles.handleBar} />
                         <View style={[styles.iconCircle, { backgroundColor: Colors.dead + '20' }]}>
                             <Ionicons name="skull" size={48} color={Colors.dead} />
                         </View>
                         <Text style={styles.modalTitle}>Joueur Éliminé</Text>
                         <Text style={styles.playerName}>{currentRevealPlayer?.name} est mort(e).</Text>
-                        
-                        <View style={[styles.roleRevealBox, { borderColor: currentRevealRole?.faction === 'werewolf' ? Colors.werewolf : currentRevealRole?.faction === 'solo' ? Colors.accent : Colors.villager }]}>
-                            <Image 
-                                source={getRoleImage(currentRevealRole?.id, currentRevealRole?.faction === 'werewolf' ? 'wolf' : 'village')} 
-                                style={styles.roleImage} 
+
+                        <View style={[styles.roleRevealBox, { borderColor: currentRevealRole?.faction === 'werewolf' ? Colors.werewolf : currentRevealRole?.faction === 'solo' ? Colors.secondary : Colors.villager }]}>
+                            <Image
+                                source={getRoleImage(currentRevealRole?.id, currentRevealRole?.faction === 'werewolf' ? 'wolf' : 'village')}
+                                style={styles.roleImage}
                             />
                             <Text style={styles.roleName}>{currentRevealRole?.name}</Text>
                         </View>
 
-                        <Button title="Continuer" onPress={handleDismissReveal} variant="primary" size="lg" fullWidth style={{marginTop: Spacing.xl}} />
+                        <Button title="Continuer" onPress={handleDismissReveal} variant="primary" size="lg" fullWidth style={{ marginTop: Spacing.xl }} />
                     </Animated.View>
                 </View>
             </Modal>
 
-            {/* Hunter Kill Modal (Shows ONLY if no elimination reveals are in queue) */}
+            {/* Hunter Kill Modal */}
             <Modal transparent visible={!!pendingHunterKill && !currentRevealId} animationType="slide">
                 <View style={styles.overlayFullScreen}>
                     <View style={styles.hunterHeader}>
@@ -111,12 +112,12 @@ export function GameOverlays() {
                     </ScrollView>
 
                     <View style={styles.hunterFooter}>
-                        <Button 
-                            title="Abattre ce Joueur" 
-                            onPress={handleConfirmHunterKill} 
-                            variant="primary" 
-                            size="lg" 
-                            fullWidth 
+                        <Button
+                            title="Abattre ce Joueur"
+                            onPress={handleConfirmHunterKill}
+                            variant="primary"
+                            size="lg"
+                            fullWidth
                             disabled={!hunterTarget}
                             icon={<Ionicons name="flash" size={20} color={Colors.textPrimary} />}
                         />
@@ -130,7 +131,7 @@ export function GameOverlays() {
 const styles = StyleSheet.create({
     overlayCentered: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.85)',
+        backgroundColor: Colors.overlay,
         justifyContent: 'center',
         alignItems: 'center',
         padding: Spacing.xl,
@@ -146,7 +147,14 @@ const styles = StyleSheet.create({
         borderRadius: BorderRadius.xl,
         padding: Spacing.xl,
         alignItems: 'center',
-        ...Shadow.md,
+        ...Shadow.lg,
+    },
+    handleBar: {
+        width: 40,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: Colors.border,
+        marginBottom: Spacing.lg,
     },
     iconCircle: {
         width: 80,

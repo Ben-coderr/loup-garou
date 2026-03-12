@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GameEvent } from '../../types';
-import { Colors, BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
 import { useTranslation } from '../../hooks/useTranslation';
 
 interface EventLogProps {
@@ -11,10 +11,10 @@ interface EventLogProps {
 }
 
 const EVENT_ICONS: Record<string, { name: string; color: string }> = {
-    elimination: { name: 'skull', color: Colors.deadRed },
+    elimination: { name: 'skull', color: Colors.danger },
     vote: { name: 'hand-left', color: Colors.primary },
     night_action: { name: 'moon', color: Colors.primaryLight },
-    role_reveal: { name: 'eye', color: Colors.accent },
+    role_reveal: { name: 'eye', color: Colors.secondary },
     mayor_elect: { name: 'star', color: Colors.mayor },
     lover_link: { name: 'heart', color: Colors.lover },
     phase_change: { name: 'swap-horizontal', color: Colors.textSecondary },
@@ -39,20 +39,17 @@ export function EventLog({ events, maxHeight = 300 }: EventLogProps) {
             {reversedEvents.map((item, index) => {
                 const iconDef = EVENT_ICONS[item.type] || { name: 'information-circle', color: Colors.textMuted };
                 return (
-                    <React.Fragment key={item.id}>
-                        <View style={styles.eventRow}>
-                            <View style={[styles.iconDot, { backgroundColor: iconDef.color + '20' }]}>
-                                <Ionicons name={iconDef.name as any} size={14} color={iconDef.color} />
-                            </View>
-                            <View style={styles.eventContent}>
-                                <Text style={styles.eventText}>{item.description}</Text>
-                                <Text style={styles.eventMeta}>
-                                    {t('dashboard.round', { icon: item.phase === 'night' ? '🌙' : '☀️', round: item.round })}
-                                </Text>
-                            </View>
+                    <View key={item.id} style={[styles.eventRow, index > 0 && { marginTop: Spacing.sm }]}>
+                        <View style={[styles.iconDot, { backgroundColor: iconDef.color + '20' }]}>
+                            <Ionicons name={iconDef.name as any} size={14} color={iconDef.color} />
                         </View>
-                        {index < reversedEvents.length - 1 && <View style={styles.separator} />}
-                    </React.Fragment>
+                        <View style={styles.eventContent}>
+                            <Text style={styles.eventText}>{item.description}</Text>
+                            <Text style={styles.eventMeta}>
+                                {t('dashboard.round', { icon: item.phase === 'night' ? '🌙' : '☀️', round: item.round })}
+                            </Text>
+                        </View>
+                    </View>
                 );
             })}
         </View>
@@ -66,6 +63,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.border,
         padding: Spacing.md,
+        ...Shadow.lg,
     },
     eventRow: {
         flexDirection: 'row',
@@ -93,11 +91,6 @@ const styles = StyleSheet.create({
         color: Colors.textMuted,
         fontSize: FontSize.xs,
         marginTop: 2,
-    },
-    separator: {
-        height: 1,
-        backgroundColor: Colors.divider,
-        marginVertical: Spacing.xs,
     },
     emptyContainer: {
         alignItems: 'center',
