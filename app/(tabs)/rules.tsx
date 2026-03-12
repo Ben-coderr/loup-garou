@@ -1,13 +1,16 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput, Image, Animated } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, TextInput, Image, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { ROLES } from '../../data/roles';
 import { Role } from '../../types';
 import { getRoleImage } from '../../constants/roleImages';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function RulesScreen() {
+    const { t, isRTL } = useTranslation();
     const [search, setSearch] = useState('');
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [filterFaction, setFilterFaction] = useState<string | null>(null);
@@ -35,9 +38,12 @@ export default function RulesScreen() {
     }, []);
 
     const filteredRoles = ROLES.filter(r => {
+        const trName = t(`roles.${r.id}.name` as TranslationKey);
+        const trDesc = t(`roles.${r.id}.description` as TranslationKey);
+
         if (search) {
             const q = search.toLowerCase();
-            if (!r.name.toLowerCase().includes(q) && !r.description.toLowerCase().includes(q)) return false;
+            if (!trName.toLowerCase().includes(q) && !trDesc.toLowerCase().includes(q)) return false;
         }
         if (filterFaction && r.faction !== filterFaction) return false;
         return true;
@@ -47,9 +53,9 @@ export default function RulesScreen() {
         const isExpanded = expandedId === item.id;
         const fColor = item.faction === 'werewolf' ? Colors.werewolf : item.faction === 'solo' ? Colors.secondary : Colors.villager;
         
-        let factionLabel = 'Village';
-        if (item.faction === 'werewolf') factionLabel = 'Loups';
-        if (item.faction === 'solo') factionLabel = 'Solo';
+        let factionLabel = t('rules.faction_village' as TranslationKey);
+        if (item.faction === 'werewolf') factionLabel = t('rules.faction_wolves' as TranslationKey);
+        if (item.faction === 'solo') factionLabel = t('rules.faction_solo' as TranslationKey);
 
         return (
             <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
@@ -60,15 +66,15 @@ export default function RulesScreen() {
                 >
                     <View style={[styles.roleCard, isExpanded && { borderColor: fColor + '30' }]}>
                         {/* Accent Line */}
-                        <View style={[styles.cardAccentLine, { backgroundColor: fColor }]} />
+                        <View style={[styles.cardAccentLine, { backgroundColor: fColor }, isRTL && { left: undefined, right: 0 }]} />
 
-                        <View style={styles.roleRow}>
+                        <View style={[styles.roleRow, isRTL && { flexDirection: 'row-reverse' }]}>
                             <View style={[styles.roleIconWrap, { backgroundColor: fColor + '15' }]}>
                                 <Ionicons name={item.icon as any} size={22} color={fColor} />
                             </View>
-                            <View style={styles.roleInfo}>
-                                <Text style={styles.roleName}>{item.name}</Text>
-                                <View style={styles.roleMetaRow}>
+                            <View style={[styles.roleInfo, isRTL && { alignItems: 'flex-end' }]}>
+                                <Text style={styles.roleName}>{t(`roles.${item.id}.name` as TranslationKey)}</Text>
+                                <View style={[styles.roleMetaRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={[styles.factionPill, { backgroundColor: fColor + '15' }]}>
                                         <Text style={[styles.factionPillText, { color: fColor }]}>{factionLabel}</Text>
                                     </View>
@@ -76,7 +82,7 @@ export default function RulesScreen() {
                                         <>
                                             <Text style={styles.metaDot}>·</Text>
                                             <Ionicons name="moon" size={12} color={Colors.textMuted} />
-                                            <Text style={styles.wakeText}>Réveil #{item.nightOrder}</Text>
+                                            <Text style={styles.wakeText}>{t('rules.wake_order' as TranslationKey, { order: item.nightOrder })}</Text>
                                         </>
                                     )}
                                 </View>
@@ -88,21 +94,21 @@ export default function RulesScreen() {
 
                         {isExpanded && (
                             <View style={styles.expandedContent}>
-                                <View style={styles.expandedTopRow}>
+                                <View style={[styles.expandedTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={styles.imageContainer}>
                                         <Image source={getRoleImage(item.id, item.faction === 'werewolf' ? 'wolf' : 'village')} style={styles.fullRoleImage} />
                                     </View>
                                     <View style={styles.descriptionContainer}>
-                                        <Text style={styles.description}>{item.description}</Text>
+                                        <Text style={styles.description}>{t(`roles.${item.id}.description` as TranslationKey)}</Text>
                                     </View>
                                 </View>
                                 
                                 {item.nightOrder > 0 && (
-                                    <View style={[styles.actionBadge, { backgroundColor: fColor + '10', borderColor: fColor + '20' }]}>
+                                    <View style={[styles.actionBadge, { backgroundColor: fColor + '10', borderColor: fColor + '20' }, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <View style={[styles.actionIconWrap, { backgroundColor: fColor + '20' }]}>
                                             <Ionicons name="flash" size={16} color={fColor} />
                                         </View>
-                                        <Text style={[styles.actionText, { color: Colors.textPrimary }]}>{item.actionPrompt}</Text>
+                                        <Text style={[styles.actionText, { color: Colors.textPrimary }]}>{t(`roles.${item.id}.action_prompt` as TranslationKey)}</Text>
                                     </View>
                                 )}
                             </View>
@@ -114,10 +120,10 @@ export default function RulesScreen() {
     };
 
     const factions = [
-        { key: null, label: 'Tous', icon: 'grid-outline' },
-        { key: 'villager', label: 'Village', icon: 'home-outline', color: Colors.villager },
-        { key: 'werewolf', label: 'Loups', icon: 'moon-outline', color: Colors.werewolf },
-        { key: 'solo', label: 'Solo', icon: 'person-outline', color: Colors.secondary },
+        { key: null, label: t('rules.faction_all' as TranslationKey), icon: 'grid-outline' },
+        { key: 'villager', label: t('rules.faction_village' as TranslationKey), icon: 'home-outline', color: Colors.villager },
+        { key: 'werewolf', label: t('rules.faction_wolves' as TranslationKey), icon: 'moon-outline', color: Colors.werewolf },
+        { key: 'solo', label: t('rules.faction_solo' as TranslationKey), icon: 'person-outline', color: Colors.secondary },
     ];
 
     const orb1TranslateY = orbAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 30] });
@@ -131,22 +137,22 @@ export default function RulesScreen() {
             <SafeAreaView style={{ flex: 1 }}>
                 <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
                     
-                    <View style={styles.header}>
-                        <View style={styles.headerTopDrop}>
-                            <Text style={styles.titlePrefix}>ENCYCLOPEDIA</Text>
+                    <View style={[styles.header, isRTL && { alignItems: 'flex-end' }]}>
+                        <View style={[styles.headerTopDrop, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.titlePrefix}>{t('rules.encyclopedia' as TranslationKey)}</Text>
                             <Ionicons name="library" size={18} color={Colors.primary} />
                         </View>
-                        <Text style={styles.headerTitle}>Règles</Text>
-                        <Text style={styles.headerSubtitle}>{ROLES.length} rôles disponibles</Text>
+                        <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('rules.title' as TranslationKey)}</Text>
+                        <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>{t('rules.roles_available' as TranslationKey, { count: ROLES.length })}</Text>
                     </View>
 
                     {/* Search Bar */}
                     <View style={styles.searchSection}>
-                        <View style={[styles.searchContainer, isSearchFocused && styles.searchContainerFocused]}>
+                        <View style={[styles.searchContainer, isSearchFocused && styles.searchContainerFocused, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Ionicons name="search" size={20} color={isSearchFocused ? Colors.primary : Colors.textMuted} />
                             <TextInput
                                 style={styles.searchInput}
-                                placeholder="Rechercher un rôle..."
+                                placeholder={t('rules.search_placeholder' as TranslationKey)}
                                 placeholderTextColor={Colors.textMuted}
                                 value={search}
                                 onChangeText={setSearch}
@@ -167,6 +173,7 @@ export default function RulesScreen() {
                         <FlatList
                             data={factions}
                             horizontal
+                            inverted={isRTL}
                             showsHorizontalScrollIndicator={false}
                             contentContainerStyle={styles.filterRow}
                             keyExtractor={f => f.key || 'all'}
@@ -179,6 +186,7 @@ export default function RulesScreen() {
                                             styles.filterBtn,
                                             isActive && styles.filterBtnActive,
                                             isActive && f.color ? { backgroundColor: f.color + '15', borderColor: f.color + '40' } : undefined,
+                                            isRTL && { flexDirection: 'row-reverse' }
                                         ]}
                                         onPress={() => setFilterFaction(f.key)}
                                     >
@@ -210,8 +218,8 @@ export default function RulesScreen() {
                                 <View style={styles.emptyIcon}>
                                     <Ionicons name="search-outline" size={48} color={Colors.textMuted} />
                                 </View>
-                                <Text style={styles.emptyTitle}>Aucun rôle trouvé</Text>
-                                <Text style={styles.emptyDesc}>Essayez de modifier votre recherche ou vos filtres.</Text>
+                                <Text style={styles.emptyTitle}>{t('rules.empty_title' as TranslationKey)}</Text>
+                                <Text style={styles.emptyDesc}>{t('rules.empty_desc' as TranslationKey)}</Text>
                             </View>
                         }
                     />
@@ -337,7 +345,7 @@ const styles = StyleSheet.create({
 
     list: {
         paddingHorizontal: Spacing.lg,
-        paddingBottom: 100, // accommodate nav bar
+        paddingBottom: 100, 
         gap: Spacing.sm,
     },
     

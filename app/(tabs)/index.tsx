@@ -1,12 +1,13 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, ScrollView, Dimensions, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, ScrollView, Dimensions, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
-import { useTranslation } from '../../hooks/useTranslation';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -19,7 +20,7 @@ const FEATURES = [
 
 export default function PlayScreen() {
     const router = useRouter();
-    const { t } = useTranslation();
+    const { t, isRTL } = useTranslation();
     const { currentPhase, players } = useGameStore();
     const hasActiveGame = currentPhase !== 'setup' && currentPhase !== 'victory';
 
@@ -57,25 +58,25 @@ export default function PlayScreen() {
 
     // Float interpolation
     const orb1TranslateY = orb1Anim.interpolate({ inputRange: [0, 1], outputRange: [0, -20] });
-    const orb2TranslateX = orb2Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
+    const orb2TranslateX = orb2Anim.interpolate({ inputRange: [0, 1], outputRange: [0, (isRTL ? -20 : 20)] });
 
     return (
         <View style={styles.container}>
             {/* ─── Ambient Background Orbs ─── */}
-            <Animated.View style={[styles.ambientOrb, styles.orb1, { transform: [{ translateY: orb1TranslateY }] }]} />
-            <Animated.View style={[styles.ambientOrb, styles.orb2, { transform: [{ translateX: orb2TranslateX }] }]} />
+            <Animated.View style={[styles.ambientOrb, styles.orb1, isRTL ? { left: -100, right: undefined } : { right: -100 }, { transform: [{ translateY: orb1TranslateY }] }]} />
+            <Animated.View style={[styles.ambientOrb, styles.orb2, isRTL ? { right: -150, left: undefined } : { left: -150 }, { transform: [{ translateX: orb2TranslateX }] }]} />
 
             <SafeAreaView style={{ flex: 1 }}>
                 <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                     
                     {/* ─── Header ─── */}
-                    <Animated.View style={[styles.header, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-                        <View style={styles.headerTopDrop}>
+                    <Animated.View style={[styles.header, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }, isRTL && { alignItems: 'flex-end' }]}>
+                        <View style={[styles.headerTopDrop, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Text style={styles.titlePrefix}>{t('home.title')}</Text>
                             <Image source={require('../../assets/white-loup.png')} style={styles.tinyHeaderIcon} />
                         </View>
-                        <Text style={styles.mainTitle}>{t('home.subtitle')}</Text>
-                        <Text style={styles.tagline}>{t('home.tagline')}</Text>
+                        <Text style={[styles.mainTitle, isRTL && { textAlign: 'right' }]}>{t('home.subtitle')}</Text>
+                        <Text style={[styles.tagline, isRTL && { textAlign: 'right' }]}>{t('home.tagline')}</Text>
                     </Animated.View>
 
                     {/* ─── Main Hero CTA ─── */}
@@ -91,24 +92,47 @@ export default function PlayScreen() {
                             {/* Decorative large wolf in background */}
                             <Image 
                                 source={require('../../assets/white-loup.png')} 
-                                style={styles.heroCardBgIcon} 
+                                style={[styles.heroCardBgIcon, isRTL ? { left: -40, right: undefined, transform: [{ rotate: '15deg' }] } : { right: -40, bottom: -30 }]} 
                             />
                             
                             <View style={styles.heroCardContent}>
-                                <View style={styles.heroCardHeader}>
+                                <View style={[styles.heroCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={styles.playIconWrap}>
                                         <Ionicons name="play" size={24} color={Colors.background} />
                                     </View>
                                     <View style={styles.heroBadge}>
-                                        <Text style={styles.heroBadgeText}>NOUVEAU</Text>
+                                        <Text style={styles.heroBadgeText}>{t('common.new' as TranslationKey)}</Text>
                                     </View>
                                 </View>
                                 
-                                <View style={styles.heroCardTextWrap}>
-                                    <Text style={styles.heroCardTitle}>{t('home.new_game')}</Text>
-                                    <Text style={styles.heroCardDesc}>{t('home.new_game_desc')}</Text>
+                                <View style={[styles.heroCardTextWrap, isRTL && { alignItems: 'flex-end' }]}>
+                                    <Text style={[styles.heroCardTitle, isRTL && { textAlign: 'right' }]}>{t('home.new_game')}</Text>
+                                    <Text style={[styles.heroCardDesc, isRTL && { textAlign: 'right' }]}>{t('home.new_game_desc')}</Text>
                                 </View>
                             </View>
+                        </TouchableOpacity>
+                    </Animated.View>
+
+                    {/* ─── Join Multiplayer Game ─── */}
+                    <Animated.View style={[styles.continueWrapper, { opacity: fadeAnim }]}>
+                        <TouchableOpacity
+                            style={[styles.continueCard, { borderColor: Colors.secondary + '30' }, isRTL && { flexDirection: 'row-reverse' }]}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                                router.push('/game/multiplayer/join');
+                            }}
+                        >
+                            <View style={[styles.continueLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                                <View style={[styles.continueIconWrap, { backgroundColor: Colors.secondary + '15' }]}>
+                                    <Ionicons name="wifi" size={22} color={Colors.secondary} />
+                                </View>
+                                <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
+                                    <Text style={[styles.continueTitle, isRTL && { textAlign: 'right' }]}>{t('home.join_multiplayer' as any) || t('home.join_game' as any)}</Text>
+                                    <Text style={[styles.continueMeta, isRTL && { textAlign: 'right' }]}>{t('home.join_multiplayer_desc' as any) || t('home.join_game_desc' as any)}</Text>
+                                </View>
+                            </View>
+                            <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={24} color={Colors.textMuted} />
                         </TouchableOpacity>
                     </Animated.View>
 
@@ -116,20 +140,20 @@ export default function PlayScreen() {
                     {hasActiveGame && (
                         <Animated.View style={[styles.continueWrapper, { opacity: fadeAnim }]}>
                             <TouchableOpacity
-                                style={styles.continueCard}
+                                style={[styles.continueCard, isRTL && { flexDirection: 'row-reverse' }]}
                                 activeOpacity={0.8}
                                 onPress={() => {
                                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                                     router.push('/game/dashboard');
                                 }}
                             >
-                                <View style={styles.continueLeft}>
+                                <View style={[styles.continueLeft, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={styles.continueIconWrap}>
                                         <Ionicons name="time" size={22} color={Colors.accent} />
                                     </View>
-                                    <View>
-                                        <Text style={styles.continueTitle}>{t('home.continue')}</Text>
-                                        <Text style={styles.continueMeta}>
+                                    <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
+                                        <Text style={[styles.continueTitle, isRTL && { textAlign: 'right' }]}>{t('home.continue')}</Text>
+                                        <Text style={[styles.continueMeta, isRTL && { textAlign: 'right' }]}>
                                             {t('home.players_alive', {
                                                 alive: players.filter(p => p.isAlive).length,
                                                 total: players.length,
@@ -137,14 +161,14 @@ export default function PlayScreen() {
                                         </Text>
                                     </View>
                                 </View>
-                                <Ionicons name="chevron-forward" size={24} color={Colors.textMuted} />
+                                <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={24} color={Colors.textMuted} />
                             </TouchableOpacity>
                         </Animated.View>
                     )}
 
                     {/* ─── Horizontal Features Carousel ─── */}
                     <Animated.View style={[styles.featuresSection, { opacity: fadeAnim }]}>
-                        <Text style={styles.sectionTitle}>Fonctionnalités</Text>
+                        <Text style={[styles.sectionTitle, isRTL && { textAlign: 'right' }]}>{t('home.features_title' as TranslationKey)}</Text>
                         <ScrollView 
                             horizontal 
                             showsHorizontalScrollIndicator={false}
@@ -154,11 +178,11 @@ export default function PlayScreen() {
                         >
                             {FEATURES.map((feat) => (
                                 <View key={feat.label} style={styles.featCard}>
-                                    <View style={[styles.featIconBox, { backgroundColor: feat.color + '15' }]}>
+                                    <View style={[styles.featIconBox, { backgroundColor: feat.color + '15' }, isRTL ? { right: Spacing.lg, left: undefined } : { left: Spacing.lg }]}>
                                         <Ionicons name={feat.icon as any} size={28} color={feat.color} />
                                     </View>
-                                    <Text style={styles.featLabel}>{t(`home.${feat.label}` as any)}</Text>
-                                    <Text style={styles.featDesc}>{t(`home.${feat.desc}` as any)}</Text>
+                                    <Text style={[styles.featLabel, isRTL && { textAlign: 'right' }]}>{t(`home.${feat.label}` as any)}</Text>
+                                    <Text style={[styles.featDesc, isRTL && { textAlign: 'right' }]}>{t(`home.${feat.desc}` as any)}</Text>
                                 </View>
                             ))}
                         </ScrollView>
@@ -183,7 +207,6 @@ const styles = StyleSheet.create({
         borderRadius: 150,
         backgroundColor: Colors.primary,
         opacity: 0.12,
-        // Using shadow for an ultra soft blur effect
         shadowColor: Colors.primary,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 1,
@@ -202,7 +225,7 @@ const styles = StyleSheet.create({
     },
     
     scrollContent: {
-        paddingBottom: Spacing.xxl,
+        paddingBottom: 140, 
     },
 
     /* Header */

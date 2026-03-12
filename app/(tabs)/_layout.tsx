@@ -3,8 +3,70 @@ import { Ionicons } from '@expo/vector-icons';
 import { View, StyleSheet, Platform, Animated } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Colors, FontSize, Spacing, Shadow, BorderRadius } from '../../constants/theme';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function TabLayout() {
+    const { t, isRTL } = useTranslation();
+
+    const screens = [
+        <Tabs.Screen
+            key="index"
+            name="index"
+            options={{
+                title: t('tabs.play' as TranslationKey),
+                tabBarIcon: ({ color, focused }) => (
+                    <View style={styles.iconWrapper}>
+                        {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
+                        <Ionicons name="game-controller" size={24} color={color} />
+                    </View>
+                ),
+            }}
+        />,
+        <Tabs.Screen
+            key="history"
+            name="history"
+            options={{
+                title: t('tabs.history' as TranslationKey),
+                tabBarIcon: ({ color, focused }) => (
+                    <View style={styles.iconWrapper}>
+                        {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
+                        <Ionicons name="document-text" size={24} color={color} />
+                    </View>
+                ),
+            }}
+        />,
+        <Tabs.Screen
+            key="rules"
+            name="rules"
+            options={{
+                title: t('tabs.rules' as TranslationKey),
+                tabBarIcon: ({ color, focused }) => (
+                    <View style={styles.iconWrapper}>
+                        {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
+                        <Ionicons name="book" size={24} color={color} />
+                    </View>
+                ),
+            }}
+        />,
+        <Tabs.Screen
+            key="settings"
+            name="settings"
+            options={{
+                title: t('tabs.settings' as TranslationKey),
+                tabBarIcon: ({ color, focused }) => (
+                    <View style={styles.iconWrapper}>
+                        {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
+                        <Ionicons name="settings" size={24} color={color} />
+                    </View>
+                ),
+            }}
+        />,
+    ];
+
+    if (isRTL) {
+        screens.reverse();
+    }
+
     return (
         <Tabs
             screenOptions={{
@@ -45,54 +107,7 @@ export default function TabLayout() {
                 },
             }}
         >
-            <Tabs.Screen
-                name="index"
-                options={{
-                    title: 'Play',
-                    tabBarIcon: ({ color, focused }) => (
-                        <View style={styles.iconWrapper}>
-                            {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
-                            <Ionicons name="game-controller" size={24} color={color} />
-                        </View>
-                    ),
-                }}
-            />
-            <Tabs.Screen
-                name="history"
-                options={{
-                    title: 'History',
-                    tabBarIcon: ({ color, focused }) => (
-                        <View style={styles.iconWrapper}>
-                            {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
-                            <Ionicons name="document-text" size={24} color={color} />
-                        </View>
-                    ),
-                }}
-            />
-            <Tabs.Screen
-                name="rules"
-                options={{
-                    title: 'Rules',
-                    tabBarIcon: ({ color, focused }) => (
-                        <View style={styles.iconWrapper}>
-                            {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
-                            <Ionicons name="book" size={24} color={color} />
-                        </View>
-                    ),
-                }}
-            />
-            <Tabs.Screen
-                name="settings"
-                options={{
-                    title: 'Settings',
-                    tabBarIcon: ({ color, focused }) => (
-                        <View style={styles.iconWrapper}>
-                            {focused && <View style={[styles.activePill, { backgroundColor: Colors.primary + '30' }]} />}
-                            <Ionicons name="settings" size={24} color={color} />
-                        </View>
-                    ),
-                }}
-            />
+            {screens}
         </Tabs>
     );
 }

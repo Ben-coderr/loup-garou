@@ -1,15 +1,17 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, Animated, Image } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, Animated, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { getSessions } from '../../db/database';
 import { Session } from '../../types';
 import { ROLE_MAP } from '../../data/roles';
-import { Card } from '../../components/ui/Card';
 import { SkeletonGroup } from '../../components/ui/Skeleton';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function HistoryScreen() {
+    const { t, isRTL } = useTranslation();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -59,7 +61,7 @@ export default function HistoryScreen() {
         const isWWWin = item.winner === 'werewolf';
         const winColor = isWWWin ? Colors.werewolf : Colors.villager;
         const winIcon = isWWWin ? 'moon' : 'home';
-        const winLabel = isWWWin ? 'Les Loups-Garous ont gagné' : 'Le Village a gagné';
+        const winLabel = isWWWin ? t('history.ww_win' as TranslationKey) : t('history.village_win' as TranslationKey);
 
         return (
             <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
@@ -69,16 +71,17 @@ export default function HistoryScreen() {
                     style={styles.cardContainer}
                 >
                     <View style={styles.sessionCard}>
-                        {/* Winner Accent Line */}
-                        <View style={[styles.cardAccentLine, { backgroundColor: winColor }]} />
+                         {/* Winner Accent Line */}
+                         {/* We handle accent line side purely through direction: rtl on parent */}
+                        <View style={[styles.cardAccentLine, { backgroundColor: winColor }, isRTL && { left: undefined, right: 0 }]} />
                         
-                        <View style={styles.sessionRow}>
+                        <View style={[styles.sessionRow, isRTL && { flexDirection: 'row-reverse' }]}>
                             <View style={[styles.winIndicator, { backgroundColor: winColor + '15' }]}>
                                 <Ionicons name={winIcon} size={22} color={winColor} />
                             </View>
-                            <View style={styles.sessionInfo}>
+                            <View style={[styles.sessionInfo, isRTL && { alignItems: 'flex-end' }]}>
                                 <Text style={styles.sessionTitle}>{winLabel}</Text>
-                                <View style={styles.sessionMetaRow}>
+                                <View style={[styles.sessionMetaRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <Ionicons name="calendar-outline" size={12} color={Colors.textMuted} />
                                     <Text style={styles.sessionMetaText}>
                                         {new Date(item.date).toLocaleDateString()}
@@ -91,7 +94,7 @@ export default function HistoryScreen() {
                                     <Text style={styles.metaDot}>·</Text>
                                     <Ionicons name="refresh-outline" size={12} color={Colors.textMuted} />
                                     <Text style={styles.sessionMetaText}>
-                                        {item.roundCount} tours
+                                        {item.roundCount} {t('history.turns' as TranslationKey)}
                                     </Text>
                                 </View>
                             </View>
@@ -102,14 +105,14 @@ export default function HistoryScreen() {
 
                         {isExpanded && (
                             <View style={styles.expandedContent}>
-                                <View style={styles.statsGrid}>
+                                <View style={[styles.statsGrid, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={styles.statBox}>
                                         <Text style={styles.statBoxValue}>{formatDuration(item.duration)}</Text>
-                                        <Text style={styles.statBoxLabel}>Durée</Text>
+                                        <Text style={styles.statBoxLabel}>{t('history.duration' as TranslationKey)}</Text>
                                     </View>
                                     <View style={styles.statBox}>
                                         <Text style={styles.statBoxValue}>{item.players.filter(p => p.survived).length}</Text>
-                                        <Text style={styles.statBoxLabel}>Survivants</Text>
+                                        <Text style={styles.statBoxLabel}>{t('history.survivors' as TranslationKey)}</Text>
                                     </View>
                                 </View>
 
@@ -118,18 +121,18 @@ export default function HistoryScreen() {
                                         const role = ROLE_MAP[p.roleId];
                                         const fColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.secondary : Colors.villager;
                                         return (
-                                            <View key={i} style={styles.playerRow}>
+                                            <View key={i} style={[styles.playerRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                                 <View style={styles.playerStatusWrap}>
                                                     <View style={[styles.dot, { backgroundColor: p.survived ? Colors.accent : Colors.dead }]} />
                                                 </View>
-                                                <View style={styles.playerNameInfo}>
+                                                <View style={[styles.playerNameInfo, isRTL && { flexDirection: 'row-reverse' }]}>
                                                     <Text style={[styles.playerName, !p.survived && styles.deadText]}>
                                                         {p.name}
                                                     </Text>
                                                     {p.wasMayor && (
                                                         <View style={styles.mayorBadge}>
                                                             <Ionicons name="star" size={10} color="#FFD166" />
-                                                            <Text style={styles.mayorText}>Maire</Text>
+                                                            <Text style={styles.mayorText}>{t('history.mayor' as TranslationKey)}</Text>
                                                         </View>
                                                     )}
                                                 </View>
@@ -155,18 +158,18 @@ export default function HistoryScreen() {
     return (
         <View style={styles.container}>
             {/* Ambient Background Orb */}
-            <Animated.View style={[styles.ambientOrb, { transform: [{ translateY: orb1TranslateY }] }]} />
+            <Animated.View style={[styles.ambientOrb, isRTL ? { left: -200, right: undefined } : { right: -200 }, { transform: [{ translateY: orb1TranslateY }] }]} />
 
             <SafeAreaView style={{ flex: 1 }}>
                 <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-                    <View style={styles.header}>
-                        <View style={styles.headerTopDrop}>
-                            <Text style={styles.titlePrefix}>ARCHIVES</Text>
+                    <View style={[styles.header, isRTL && { alignItems: 'flex-end' }]}>
+                        <View style={[styles.headerTopDrop, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.titlePrefix}>{t('history.archives' as TranslationKey)}</Text>
                             <Ionicons name="book" size={18} color={Colors.primary} />
                         </View>
-                        <Text style={styles.headerTitle}>Historique</Text>
-                        <Text style={styles.headerSubtitle}>
-                            {sessions.length} partie{sessions.length !== 1 ? 's' : ''} jouée{sessions.length !== 1 ? 's' : ''}
+                        <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('history.title' as TranslationKey)}</Text>
+                        <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>
+                            {sessions.length === 0 ? t('history.games_played_zero' as TranslationKey) : sessions.length === 1 ? t('history.games_played_one' as TranslationKey) : t('history.games_played_other' as TranslationKey, { count: sessions.length })}
                         </Text>
                     </View>
 
@@ -186,8 +189,8 @@ export default function HistoryScreen() {
                                     <View style={styles.emptyIcon}>
                                         <Ionicons name="file-tray-outline" size={48} color={Colors.textMuted} />
                                     </View>
-                                    <Text style={styles.emptyTitle}>Aucune partie</Text>
-                                    <Text style={styles.emptyDesc}>Terminez une partie et elle apparaîtra ici pour vos archives.</Text>
+                                    <Text style={styles.emptyTitle}>{t('history.empty_title' as TranslationKey)}</Text>
+                                    <Text style={styles.emptyDesc}>{t('history.empty_desc' as TranslationKey)}</Text>
                                 </View>
                             }
                         />
@@ -203,7 +206,6 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background,
     },
-    /* Ambient Background Orbs */
     ambientOrb: {
         position: 'absolute',
         width: 400,
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
 
     list: {
         paddingHorizontal: Spacing.lg,
-        paddingBottom: 100, // accommodate nav bar
+        paddingBottom: 100, 
         gap: Spacing.md,
     },
 
