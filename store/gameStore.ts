@@ -161,8 +161,8 @@ type GameStore = GameState & GameActions;
 
 function takeSnapshot(state: GameState): GameSnapshot {
     return {
-        players: JSON.parse(JSON.stringify(state.players)),
-        events: [...state.events],
+        players: state.players ? JSON.parse(JSON.stringify(state.players)) : [],
+        events: state.events ? [...state.events] : [],
         currentPhase: state.currentPhase,
         currentRound: state.currentRound,
         witchPotions: { ...state.witchPotions },
@@ -700,18 +700,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
         if (undoStack.length === 0) return;
         const snapshot = undoStack[undoStack.length - 1];
         set({
-            players: snapshot.players,
-            events: snapshot.events,
+            players: snapshot.players || [],
+            events: snapshot.events || [],
             currentPhase: snapshot.currentPhase,
             currentRound: snapshot.currentRound,
             witchPotions: snapshot.witchPotions,
-            lovers: snapshot.lovers,
-            mayorId: snapshot.mayorId,
-            charmedPlayers: snapshot.charmedPlayers,
+            lovers: snapshot.lovers || null,
+            mayorId: snapshot.mayorId || null,
+            charmedPlayers: snapshot.charmedPlayers || [],
             grandMechantLoupEnabled: snapshot.grandMechantLoupEnabled,
-            salvageurLastProtected: snapshot.salvageurLastProtected,
-            pendingEliminationReveals: [...snapshot.pendingEliminationReveals],
-            pendingHunterKill: snapshot.pendingHunterKill,
+            salvageurLastProtected: snapshot.salvageurLastProtected || null,
+            pendingEliminationReveals: snapshot.pendingEliminationReveals ? [...snapshot.pendingEliminationReveals] : [],
+            pendingHunterKill: snapshot.pendingHunterKill || null,
             undoStack: undoStack.slice(0, -1),
         });
     },
