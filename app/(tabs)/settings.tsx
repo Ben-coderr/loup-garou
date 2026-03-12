@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Animated, TextInput } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Switch, Animated, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
@@ -62,28 +63,28 @@ export default function SettingsScreen() {
             {/* Ambient Background Orb */}
             <Animated.View style={[styles.ambientOrb, { transform: [{ translateY: orb1TranslateY }, { scale: orb1Scale }] }]} />
 
-            <SafeAreaView style={{ flex: 1, direction: isRTL ? 'rtl' : 'ltr' }}>
+            <SafeAreaView style={{ flex: 1 }}>
                 <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
                     
-                    <View style={styles.header}>
-                        <View style={styles.headerTopDrop}>
+                    <View style={[styles.header, isRTL && { alignItems: 'flex-end' }]}>
+                        <View style={[styles.headerTopDrop, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Text style={styles.titlePrefix}>PREFERENCES</Text>
                             <Ionicons name="settings" size={18} color={Colors.primary} />
                         </View>
-                        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
-                        <Text style={styles.headerSubtitle}>Configurez votre expérience de jeu</Text>
+                        <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('settings.title')}</Text>
+                        <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>Configurez votre expérience de jeu</Text>
                     </View>
 
                     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                         
                         {/* Experience block */}
                         <View style={styles.sectionBlock}>
-                            <View style={styles.sectionHeaderRow}>
+                            <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Ionicons name="color-palette" size={20} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>{t('settings.experience')}</Text>
                             </View>
                             <Card style={styles.cardGroup}>
-                                <View style={styles.settingRow}>
+                                <View style={[styles.settingRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={styles.settingIconWrap}>
                                         <Ionicons name="volume-high" size={20} color={Colors.textSecondary} />
                                     </View>
@@ -101,7 +102,7 @@ export default function SettingsScreen() {
                                     />
                                 </View>
                                 <View style={styles.divider} />
-                                <View style={styles.settingRow}>
+                                <View style={[styles.settingRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={styles.settingIconWrap}>
                                         <Ionicons name="phone-portrait" size={20} color={Colors.textSecondary} />
                                     </View>
@@ -142,7 +143,7 @@ export default function SettingsScreen() {
 
                         {/* Language */}
                         <View style={styles.sectionBlock}>
-                            <View style={styles.sectionHeaderRow}>
+                            <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Ionicons name="language" size={20} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>{t('settings.language')}</Text>
                             </View>
@@ -167,7 +168,7 @@ export default function SettingsScreen() {
 
                         {/* Game Rules */}
                         <View style={styles.sectionBlock}>
-                            <View style={styles.sectionHeaderRow}>
+                            <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Ionicons name="shield" size={20} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>{t('settings.game_rules')}</Text>
                             </View>
@@ -219,7 +220,7 @@ export default function SettingsScreen() {
                                     </View>
 
                                     {/* Add Custom Timer Input */}
-                                    <View style={styles.customTimerRow}>
+                                    <View style={[styles.customTimerRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <TextInput
                                             style={styles.customTimerInput}
                                             placeholder="Nouveau temps (min)"
@@ -258,7 +259,7 @@ export default function SettingsScreen() {
                                         {tieRules.map(r => (
                                             <TouchableOpacity
                                                 key={r.key}
-                                                style={[styles.listBtn, tieBreakRule === r.key && styles.listBtnActive]}
+                                                style={[styles.listBtn, tieBreakRule === r.key && styles.listBtnActive, isRTL && { flexDirection: 'row-reverse' }]}
                                                 onPress={() => setTieBreakRule(r.key)}
                                                 activeOpacity={0.7}
                                             >
@@ -307,7 +308,7 @@ export default function SettingsScreen() {
                                 
                                 <View style={styles.settingColumn}>
                                     <Text style={styles.settingLabelColumn}>{t('settings.sorciere_defaults')}</Text>
-                                    <View style={styles.potionControlRow}>
+                                    <View style={[styles.potionControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <View style={styles.potionCol}>
                                             <View style={[styles.potionIconWrap, { backgroundColor: Colors.success + '15' }]}>
                                                 <Ionicons name="heart" size={16} color={Colors.success} />
@@ -346,7 +347,7 @@ export default function SettingsScreen() {
 
                         {/* Backup / Restore */}
                         <View style={styles.sectionBlock}>
-                            <View style={styles.sectionHeaderRow}>
+                            <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Ionicons name="cloud" size={20} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>{t('settings.backup_restore')}</Text>
                             </View>
@@ -370,22 +371,22 @@ export default function SettingsScreen() {
 
                         {/* About */}
                         <View style={styles.sectionBlock}>
-                            <View style={styles.sectionHeaderRow}>
+                            <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Ionicons name="information-circle" size={20} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>{t('settings.about')}</Text>
                             </View>
                             <Card style={styles.cardGroup}>
-                                <View style={styles.aboutRow}>
+                                <View style={[styles.aboutRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <Text style={styles.aboutLabel}>{t('settings.app')}</Text>
                                     <Text style={styles.aboutValue}>Loup Garou Leader</Text>
                                 </View>
                                 <View style={styles.divider} />
-                                <View style={styles.aboutRow}>
+                                <View style={[styles.aboutRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <Text style={styles.aboutLabel}>{t('settings.version')}</Text>
                                     <Text style={styles.aboutValue}>3.0.0 Pro</Text>
                                 </View>
                                 <View style={styles.divider} />
-                                <View style={styles.aboutRow}>
+                                <View style={[styles.aboutRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <Text style={styles.aboutLabel}>{t('settings.built_by') || 'Built by'}</Text>
                                     <Text style={styles.aboutValue}>@ben.coderr</Text>
                                 </View>

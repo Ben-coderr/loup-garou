@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -8,35 +9,46 @@ import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants
 import { useGameStore } from '../../store/gameStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { GameMode } from '../../types';
+import { useTranslation } from '../../hooks/useTranslation';
+import { TranslationKey } from '../../hooks/useTranslation';
 
 const MODES: {
     key: GameMode;
     icon: string;
-    title: string;
-    subtitle: string;
-    description: string;
+    titleKey: TranslationKey;
+    subtitleKey: TranslationKey;
+    descKey: TranslationKey;
     color: string;
 }[] = [
     {
         key: 'physical',
         icon: 'card',
-        title: 'Cartes Physiques',
-        subtitle: 'Tournoi classique',
-        description: "Utilisez les vraies cartes Loup-Garou. L'app gère la nuit, les votes et l'historique — les joueurs tiennent leurs cartes.",
+        titleKey: 'game_mode.physical_title',
+        subtitleKey: 'game_mode.physical_subtitle',
+        descKey: 'game_mode.physical_desc',
         color: Colors.primary,
     },
     {
         key: 'digital',
         icon: 'phone-portrait',
-        title: 'Tout Numérique',
-        subtitle: 'Mode complet',
-        description: "L'app gère tout — attribution des rôles, file de nuit, votes, scores. Parfait sans cartes physiques.",
+        titleKey: 'game_mode.digital_title',
+        subtitleKey: 'game_mode.digital_subtitle',
+        descKey: 'game_mode.digital_desc',
         color: Colors.accent,
+    },
+    {
+        key: 'multiplayer',
+        icon: 'wifi',
+        titleKey: 'game_mode.multi_title',
+        subtitleKey: 'game_mode.multi_subtitle',
+        descKey: 'game_mode.multi_desc',
+        color: Colors.secondary,
     },
 ];
 
 export default function GameModeScreen() {
     const router = useRouter();
+    const { t, isRTL } = useTranslation();
     const { setGameMode, resetGame } = useGameStore();
     const { defaultGameMode } = useSettingsStore();
 
@@ -68,6 +80,12 @@ export default function GameModeScreen() {
     const handleConfirm = () => {
         if (!selected) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+        if (selected === 'multiplayer') {
+            router.push('/game/multiplayer/host');
+            return;
+        }
+
         resetGame();
         setGameMode(selected);
         router.push('/game/setup');
@@ -77,18 +95,22 @@ export default function GameModeScreen() {
         <SafeAreaView style={styles.container}>
             <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
                 {/* Header */}
-                <View style={styles.header}>
+                <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+                        <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={Colors.primary} />
                     </TouchableOpacity>
-                    <View style={styles.headerText}>
-                        <Text style={styles.headerTitle}>Mode de Jeu</Text>
-                        <Text style={styles.headerSubtitle}>Choisissez avant de configurer</Text>
+                    <View style={[styles.headerText, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('game_mode.title')}</Text>
+                        <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>{t('game_mode.subtitle')}</Text>
                     </View>
                 </View>
 
-                <View style={styles.content}>
-                    <Text style={styles.sectionLabel}>Comment jouez-vous ce soir ?</Text>
+                <ScrollView 
+                    style={styles.content} 
+                    contentContainerStyle={styles.contentContainer}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <Text style={[styles.sectionLabel, isRTL && { textAlign: 'right' }]}>{t('game_mode.question')}</Text>
 
                     {MODES.map(m => {
                         const scale = m.key === 'physical' ? scalePhysical : scaleDigital;
@@ -100,12 +122,13 @@ export default function GameModeScreen() {
                                         styles.modeCard,
                                         { borderColor: isSelected ? m.color : Colors.border },
                                         isSelected && { backgroundColor: m.color + '12' },
+                                        isRTL && { flexDirection: 'row-reverse' }
                                     ]}
                                     onPress={() => handleSelect(m.key)}
                                     activeOpacity={0.85}
                                 >
                                     {/* Selection indicator */}
-                                    <View style={[styles.selectRing, isSelected && { backgroundColor: m.color }]}>
+                                    <View style={[styles.selectRing, isRTL && { right: undefined, left: Spacing.md }]}>
                                         {isSelected && <Ionicons name="checkmark" size={16} color="#fff" />}
                                     </View>
 
@@ -113,35 +136,35 @@ export default function GameModeScreen() {
                                         <Ionicons name={m.icon as any} size={28} color={m.color} />
                                     </View>
 
-                                    <View style={styles.modeText}>
+                                    <View style={[styles.modeText, isRTL && { alignItems: 'flex-end' }]}>
                                         <Text style={[styles.modeTitle, isSelected && { color: m.color }]}>
-                                            {m.title}
+                                            {t(m.titleKey as TranslationKey)}
                                         </Text>
                                         <Text style={[styles.modeSubtitle, isSelected && { color: m.color + 'CC' }]}>
-                                            {m.subtitle}
+                                            {t(m.subtitleKey as TranslationKey)}
                                         </Text>
-                                        <Text style={styles.modeDesc}>{m.description}</Text>
+                                        <Text style={styles.modeDesc}>{t(m.descKey as TranslationKey)}</Text>
                                     </View>
                                 </TouchableOpacity>
                             </Animated.View>
                         );
                     })}
-                </View>
+                </ScrollView>
 
                 {/* CTA */}
                 <View style={styles.bottomBar}>
                     <TouchableOpacity
-                        style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
+                        style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled, isRTL && { flexDirection: 'row-reverse' }]}
                         onPress={handleConfirm}
                         disabled={!selected}
                         activeOpacity={0.85}
                     >
                         <Text style={styles.confirmText}>
                             {selected
-                                ? `Continuer — ${MODES.find(m => m.key === selected)?.title}`
-                                : 'Sélectionnez un mode'}
+                                ? `${t('game_mode.continue')}${t(MODES.find(m => m.key === selected)?.titleKey as TranslationKey)}`
+                                : t('game_mode.select_mode')}
                         </Text>
-                        <Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />
+                        <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={20} color={Colors.textPrimary} />
                     </TouchableOpacity>
                 </View>
             </Animated.View>
@@ -172,7 +195,13 @@ const styles = StyleSheet.create({
         fontSize: FontSize.sm, color: Colors.textSecondary,
     },
     content: {
-        flex: 1, paddingHorizontal: Spacing.lg, gap: Spacing.md, paddingTop: Spacing.sm,
+        flex: 1, 
+    },
+    contentContainer: {
+        paddingHorizontal: Spacing.lg, 
+        gap: Spacing.md, 
+        paddingTop: Spacing.sm,
+        paddingBottom: Spacing.xl,
     },
     sectionLabel: {
         fontSize: FontSize.sm, fontWeight: '700', color: Colors.textMuted,
