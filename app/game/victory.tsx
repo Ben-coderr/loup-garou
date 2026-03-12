@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Animated, Easing, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -74,7 +74,7 @@ export default function VictoryScreen() {
         winText = t('victory.wolves_win');
         winDesc = t('victory.wolves_desc');
     } else if (winningFaction === 'solo' && winnerRoleId === 'loup_blanc') {
-        winColor = Colors.accent;
+        winColor = Colors.secondary;
         winIcon = 'skull';
         winText = t('victory.white_wolf_wins');
         winDesc = t('victory.white_wolf_desc');
@@ -87,7 +87,7 @@ export default function VictoryScreen() {
 
     return (
         <SafeAreaView style={styles.container}>
-            <View style={styles.content}>
+            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 {/* Victory Animation */}
                 <Animated.View style={[styles.trophyContainer, { transform: [{ scale: scaleAnim }] }]}>
                     <View style={[styles.trophyCircle, { backgroundColor: winColor + '20', ...Shadow.glow(winColor) }]}>
@@ -104,7 +104,7 @@ export default function VictoryScreen() {
                         <Text style={styles.revealTitle}>{t('victory.roles_reveal')}</Text>
                         {players.map(player => {
                             const role = ROLE_MAP[assignedRoles[player.id]];
-                            const factionColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.accent : Colors.villager;
+                            const factionColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.secondary : Colors.villager;
                             return (
                                 <View key={player.id} style={styles.revealRow}>
                                     <View style={[styles.statusDot, { backgroundColor: player.isAlive ? Colors.alive : Colors.dead }]} />
@@ -135,7 +135,7 @@ export default function VictoryScreen() {
                         </View>
                     </View>
                 </Animated.View>
-            </View>
+            </ScrollView>
 
             {/* Bottom Actions */}
             <Animated.View style={[styles.bottomBar, { opacity: fadeAnim }]}>
@@ -171,10 +171,10 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
     },
     content: {
-        flex: 1,
         alignItems: 'center',
         paddingHorizontal: Spacing.lg,
         paddingTop: Spacing.xl,
+        paddingBottom: Spacing.lg,
     },
     trophyContainer: {
         marginBottom: Spacing.lg,
@@ -285,5 +285,7 @@ const styles = StyleSheet.create({
         gap: Spacing.sm,
         borderTopWidth: 1,
         borderTopColor: Colors.border,
+        backgroundColor: Colors.background,
+        zIndex: 10,
     },
 });

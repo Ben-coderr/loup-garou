@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -39,11 +39,21 @@ export default function GameModeScreen() {
     const router = useRouter();
     const { setGameMode, resetGame } = useGameStore();
     const { defaultGameMode } = useSettingsStore();
-    
-    // Auto-select the default mode based on settings
+
     const [selected, setSelected] = React.useState<GameMode | null>(defaultGameMode);
     const scalePhysical = useRef(new Animated.Value(defaultGameMode === 'physical' ? 0.96 : 1)).current;
     const scaleDigital = useRef(new Animated.Value(defaultGameMode === 'digital' ? 0.96 : 1)).current;
+
+    // Screen entry animation
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(20)).current;
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]).start();
+    }, []);
 
     const handleSelect = (mode: GameMode) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -65,74 +75,76 @@ export default function GameModeScreen() {
 
     return (
         <SafeAreaView style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
-                </TouchableOpacity>
-                <View style={styles.headerText}>
-                    <Text style={styles.headerTitle}>Mode de Jeu</Text>
-                    <Text style={styles.headerSubtitle}>Choisissez avant de configurer</Text>
+            <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                        <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+                    </TouchableOpacity>
+                    <View style={styles.headerText}>
+                        <Text style={styles.headerTitle}>Mode de Jeu</Text>
+                        <Text style={styles.headerSubtitle}>Choisissez avant de configurer</Text>
+                    </View>
                 </View>
-            </View>
 
-            <View style={styles.content}>
-                <Text style={styles.sectionLabel}>Comment jouez-vous ce soir ?</Text>
+                <View style={styles.content}>
+                    <Text style={styles.sectionLabel}>Comment jouez-vous ce soir ?</Text>
 
-                {MODES.map(m => {
-                    const scale = m.key === 'physical' ? scalePhysical : scaleDigital;
-                    const isSelected = selected === m.key;
-                    return (
-                        <Animated.View key={m.key} style={{ transform: [{ scale }] }}>
-                            <TouchableOpacity
-                                style={[
-                                    styles.modeCard,
-                                    { borderColor: isSelected ? m.color : Colors.border },
-                                    isSelected && { backgroundColor: m.color + '12' },
-                                ]}
-                                onPress={() => handleSelect(m.key)}
-                                activeOpacity={0.85}
-                            >
-                                {/* Selection indicator */}
-                                <View style={[styles.selectRing, isSelected && { backgroundColor: m.color }]}>
-                                    {isSelected && <Ionicons name="checkmark" size={16} color="#fff" />}
-                                </View>
+                    {MODES.map(m => {
+                        const scale = m.key === 'physical' ? scalePhysical : scaleDigital;
+                        const isSelected = selected === m.key;
+                        return (
+                            <Animated.View key={m.key} style={{ transform: [{ scale }] }}>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.modeCard,
+                                        { borderColor: isSelected ? m.color : Colors.border },
+                                        isSelected && { backgroundColor: m.color + '12' },
+                                    ]}
+                                    onPress={() => handleSelect(m.key)}
+                                    activeOpacity={0.85}
+                                >
+                                    {/* Selection indicator */}
+                                    <View style={[styles.selectRing, isSelected && { backgroundColor: m.color }]}>
+                                        {isSelected && <Ionicons name="checkmark" size={16} color="#fff" />}
+                                    </View>
 
-                                <View style={[styles.modeIcon, { backgroundColor: m.color + '20' }]}>
-                                    <Ionicons name={m.icon as any} size={28} color={m.color} />
-                                </View>
+                                    <View style={[styles.modeIcon, { backgroundColor: m.color + '20' }]}>
+                                        <Ionicons name={m.icon as any} size={28} color={m.color} />
+                                    </View>
 
-                                <View style={styles.modeText}>
-                                    <Text style={[styles.modeTitle, isSelected && { color: m.color }]}>
-                                        {m.title}
-                                    </Text>
-                                    <Text style={[styles.modeSubtitle, isSelected && { color: m.color + 'CC' }]}>
-                                        {m.subtitle}
-                                    </Text>
-                                    <Text style={styles.modeDesc}>{m.description}</Text>
-                                </View>
-                            </TouchableOpacity>
-                        </Animated.View>
-                    );
-                })}
-            </View>
+                                    <View style={styles.modeText}>
+                                        <Text style={[styles.modeTitle, isSelected && { color: m.color }]}>
+                                            {m.title}
+                                        </Text>
+                                        <Text style={[styles.modeSubtitle, isSelected && { color: m.color + 'CC' }]}>
+                                            {m.subtitle}
+                                        </Text>
+                                        <Text style={styles.modeDesc}>{m.description}</Text>
+                                    </View>
+                                </TouchableOpacity>
+                            </Animated.View>
+                        );
+                    })}
+                </View>
 
-            {/* CTA */}
-            <View style={styles.bottomBar}>
-                <TouchableOpacity
-                    style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
-                    onPress={handleConfirm}
-                    disabled={!selected}
-                    activeOpacity={0.85}
-                >
-                    <Text style={styles.confirmText}>
-                        {selected
-                            ? `Continuer — ${MODES.find(m => m.key === selected)?.title}`
-                            : 'Sélectionnez un mode'}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />
-                </TouchableOpacity>
-            </View>
+                {/* CTA */}
+                <View style={styles.bottomBar}>
+                    <TouchableOpacity
+                        style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
+                        onPress={handleConfirm}
+                        disabled={!selected}
+                        activeOpacity={0.85}
+                    >
+                        <Text style={styles.confirmText}>
+                            {selected
+                                ? `Continuer — ${MODES.find(m => m.key === selected)?.title}`
+                                : 'Sélectionnez un mode'}
+                        </Text>
+                        <Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />
+                    </TouchableOpacity>
+                </View>
+            </Animated.View>
         </SafeAreaView>
     );
 }
@@ -150,6 +162,7 @@ const styles = StyleSheet.create({
         width: 40, height: 40, borderRadius: 20,
         backgroundColor: Colors.surface,
         alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: Colors.border,
     },
     headerText: { flex: 1 },
     headerTitle: {
@@ -174,7 +187,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         gap: Spacing.md,
         alignItems: 'flex-start',
-        ...Shadow.md,
+        ...Shadow.lg,
         position: 'relative',
     },
     selectRing: {
@@ -206,14 +219,14 @@ const styles = StyleSheet.create({
     },
     confirmBtn: {
         backgroundColor: Colors.primary,
-        borderRadius: BorderRadius.lg,
-        paddingVertical: Spacing.md,
+        borderRadius: 14,
+        paddingVertical: 14,
         paddingHorizontal: Spacing.lg,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: Spacing.sm,
-        ...Shadow.md,
+        ...Shadow.primary,
     },
     confirmBtnDisabled: { opacity: 0.35 },
     confirmText: {

@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
     revealText: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: '600' },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: Colors.overlay,
         justifyContent: 'flex-end',
     },
     modalContent: {

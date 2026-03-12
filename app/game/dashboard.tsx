@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -26,6 +26,17 @@ export default function DashboardScreen() {
     const [showRoles, setShowRoles] = useState(false);
     const [showEndConfirm, setShowEndConfirm] = useState(false);
 
+    // Screen entry animation
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(20)).current;
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]).start();
+    }, []);
+
     const factionCounts = useMemo(
         () => calculateFactionCounts(players, assignedRoles),
         [players, assignedRoles]
@@ -41,10 +52,11 @@ export default function DashboardScreen() {
 
     return (
         <SafeAreaView style={styles.container}>
+          <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+                    <Ionicons name="chevron-back" size={24} color={Colors.primary} />
                 </TouchableOpacity>
                 <View>
                     <Text style={styles.headerTitle}>{t('dashboard.title')}</Text>
@@ -181,6 +193,7 @@ export default function DashboardScreen() {
                 }}
                 onCancel={() => setShowEndConfirm(false)}
             />
+          </Animated.View>
         </SafeAreaView>
     );
 }
@@ -204,6 +217,8 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: Colors.border,
     },
     headerTitle: {
         fontSize: FontSize.xl,

@@ -256,7 +256,7 @@ export default function NightScreen() {
         );
     }
 
-    const roleColor = currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager;
+    const roleColor = currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.secondary : Colors.villager;
     const roleImg = getRoleImage(currentRole?.id, currentRole?.faction === 'werewolf' ? 'wolf' : 'village');
 
     // ─── Per-role special UI helpers ───
@@ -373,10 +373,10 @@ export default function NightScreen() {
                                         <Text style={[styles.toggleText, !infectMode && styles.toggleTextActive]}>{t('night_action.wolf_kill_btn')}</Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
-                                        style={[styles.togglePill, infectMode && { backgroundColor: '#e74c3c30', borderColor: '#e74c3c' }]}
+                                        style={[styles.togglePill, infectMode && { backgroundColor: Colors.danger + '30', borderColor: Colors.danger }]}
                                         onPress={() => setInfectMode(true)}
                                     >
-                                        <Text style={[styles.toggleText, infectMode && { color: '#e74c3c' }]}>{t('night_action.wolf_infect_btn')}</Text>
+                                        <Text style={[styles.toggleText, infectMode && { color: Colors.danger }]}>{t('night_action.wolf_infect_btn')}</Text>
                                     </TouchableOpacity>
                                 </View>
                                 <View style={styles.toggleRow}>
@@ -390,7 +390,7 @@ export default function NightScreen() {
                                     </TouchableOpacity>
                                 </View>
                                 {infectMode && (
-                                    <Text style={[styles.specialLabel, { color: '#e74c3c' }]}>
+                                    <Text style={[styles.specialLabel, { color: Colors.danger }]}>
                                         {t('night_action.infect_warning')}
                                     </Text>
                                 )}
