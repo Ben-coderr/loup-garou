@@ -1,8 +1,10 @@
+import { ThemedText as Text } from './ThemedText';
 import React, { useRef, useEffect } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
+import { Modal, View, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ConfirmModalProps {
     visible: boolean;
@@ -25,6 +27,7 @@ export function ConfirmModal({
     onConfirm,
     onCancel,
 }: ConfirmModalProps) {
+    const { isRTL } = useTranslation();
     const slideAnim = useRef(new Animated.Value(300)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -58,33 +61,36 @@ export function ConfirmModal({
         <Modal visible={visible} transparent animationType="none">
             <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
                 <Animated.View style={[styles.container, { transform: [{ translateY: slideAnim }] }]}>
-                    {/* Handle bar */}
-                    <View style={styles.handleBar} />
+                    {/* RTL Container applied to the main modal body */}
+                    <View>
+                        {/* Handle bar */}
+                        <View style={styles.handleBar} />
 
-                    <View style={styles.iconRow}>
-                        <View style={[styles.iconCircle, { backgroundColor: variant === 'danger' ? Colors.danger + '20' : Colors.primary + '20' }]}>
-                            <Ionicons
-                                name={variant === 'danger' ? 'warning' : 'checkmark-circle'}
-                                size={32}
-                                color={variant === 'danger' ? Colors.danger : Colors.primary}
-                            />
+                        <View style={styles.iconRow}>
+                            <View style={[styles.iconCircle, { backgroundColor: variant === 'danger' ? Colors.danger + '20' : Colors.primary + '20' }]}>
+                                <Ionicons
+                                    name={variant === 'danger' ? 'warning' : 'checkmark-circle'}
+                                    size={32}
+                                    color={variant === 'danger' ? Colors.danger : Colors.primary}
+                                />
+                            </View>
                         </View>
-                    </View>
 
-                    <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.message}>{message}</Text>
+                        <Text style={styles.title}>{title}</Text>
+                        <Text style={styles.message}>{message}</Text>
 
-                    <View style={styles.buttons}>
-                        <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} activeOpacity={0.7}>
-                            <Text style={styles.cancelText}>{cancelText}</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={[styles.confirmBtn, { backgroundColor: variant === 'danger' ? Colors.danger : Colors.primary }]}
-                            onPress={handleConfirm}
-                            activeOpacity={0.7}
-                        >
-                            <Text style={styles.confirmText}>{confirmText}</Text>
-                        </TouchableOpacity>
+                        <View style={styles.buttons}>
+                            <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} activeOpacity={0.7}>
+                                <Text style={styles.cancelText}>{cancelText}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[styles.confirmBtn, { backgroundColor: variant === 'danger' ? Colors.danger : Colors.primary }]}
+                                onPress={handleConfirm}
+                                activeOpacity={0.7}
+                            >
+                                <Text style={styles.confirmText}>{confirmText}</Text>
+                            </TouchableOpacity>
+                        </View>
                     </View>
                 </Animated.View>
             </Animated.View>

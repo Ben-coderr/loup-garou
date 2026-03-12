@@ -1,7 +1,9 @@
+import { ThemedText as Text } from './ThemedText';
 import React, { useRef } from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator, Animated } from 'react-native';
+import { TouchableOpacity, StyleSheet, ViewStyle, TextStyle, ActivityIndicator, Animated } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ButtonProps {
     title: string;
@@ -26,6 +28,7 @@ export function Button({
     style,
     fullWidth = false,
 }: ButtonProps) {
+    const { isRTL } = useTranslation();
     const scaleAnim = useRef(new Animated.Value(1)).current;
 
     const handlePressIn = () => {
@@ -106,6 +109,7 @@ export function Button({
                     sizeStyles[size].container,
                     fullWidth && styles.fullWidth,
                     disabled && styles.disabled,
+                    isRTL && { flexDirection: 'row-reverse' },
                     style,
                 ]}
             >
@@ -119,7 +123,7 @@ export function Button({
                                 styles.text,
                                 sizeStyles[size].text,
                                 textVariantStyles[variant],
-                                icon ? { marginLeft: Spacing.sm } : null,
+                                icon ? (isRTL ? { marginRight: Spacing.sm } : { marginLeft: Spacing.sm }) : null,
                             ]}
                         >
                             {title}

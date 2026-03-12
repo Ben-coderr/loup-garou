@@ -1,5 +1,6 @@
+import { ThemedText as Text } from './ThemedText';
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { View, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { BorderRadius } from '../../constants/theme';
 
 interface BadgeProps {
