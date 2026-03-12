@@ -1,12 +1,21 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, ScrollView, Dimensions, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
 import { useTranslation } from '../../hooks/useTranslation';
-import { Button } from '../../components/ui/Button';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+const FEATURES = [
+    { icon: 'moon', color: '#A89CFF', label: 'stat_night', desc: 'stat_night_desc' },
+    { icon: 'sunny', color: '#FFD166', label: 'stat_day', desc: 'stat_day_desc' },
+    { icon: 'grid', color: '#43E97B', label: 'stat_dashboard', desc: 'stat_dashboard_desc' },
+    { icon: 'trophy', color: '#FF6584', label: 'stat_victory', desc: 'stat_victory_desc' },
+] as const;
 
 export default function PlayScreen() {
     const router = useRouter();
@@ -14,80 +23,150 @@ export default function PlayScreen() {
     const { currentPhase, players } = useGameStore();
     const hasActiveGame = currentPhase !== 'setup' && currentPhase !== 'victory';
 
+    // Animations
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(40)).current;
+    const ctaScale = useRef(new Animated.Value(0.95)).current;
+    
+    // Ambient floating orbs animation
+    const orb1Anim = useRef(new Animated.Value(0)).current;
+    const orb2Anim = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        // Main entrance
+        Animated.parallel([
+            Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+            Animated.timing(slideAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+            Animated.spring(ctaScale, { toValue: 1, tension: 40, friction: 7, delay: 200, useNativeDriver: true }),
+        ]).start();
+
+        // Infinite subtle floating for ambient orbs
+        Animated.loop(
+            Animated.sequence([
+                Animated.timing(orb1Anim, { toValue: 1, duration: 4000, useNativeDriver: true }),
+                Animated.timing(orb1Anim, { toValue: 0, duration: 4000, useNativeDriver: true }),
+            ])
+        ).start();
+        Animated.loop(
+            Animated.sequence([
+                Animated.timing(orb2Anim, { toValue: 1, duration: 5000, useNativeDriver: true }),
+                Animated.timing(orb2Anim, { toValue: 0, duration: 5000, useNativeDriver: true }),
+            ])
+        ).start();
+    }, []);
+
+    // Float interpolation
+    const orb1TranslateY = orb1Anim.interpolate({ inputRange: [0, 1], outputRange: [0, -20] });
+    const orb2TranslateX = orb2Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
+
     return (
-        <SafeAreaView style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-                <Text style={styles.subtitle}>{t('home.title')}</Text>
-                <Text style={styles.title}>{t('home.subtitle')}</Text>
-                <Text style={styles.tagline}>{t('home.tagline')}</Text>
-            </View>
+        <View style={styles.container}>
+            {/* ─── Ambient Background Orbs ─── */}
+            <Animated.View style={[styles.ambientOrb, styles.orb1, { transform: [{ translateY: orb1TranslateY }] }]} />
+            <Animated.View style={[styles.ambientOrb, styles.orb2, { transform: [{ translateX: orb2TranslateX }] }]} />
 
-            {/* Main Action */}
-            <View style={styles.content}>
-                <TouchableOpacity
-                    style={styles.newGameButton}
-                    activeOpacity={0.85}
-                    onPress={() => router.push('/game/mode')}
-                >
-                    <View style={styles.newGameGlow} />
-                    <View style={styles.newGameInner}>
-                        <View style={styles.newGameIcon}>
-                            <Ionicons name="add-circle" size={48} color={Colors.primary} />
+            <SafeAreaView style={{ flex: 1 }}>
+                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                    
+                    {/* ─── Header ─── */}
+                    <Animated.View style={[styles.header, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+                        <View style={styles.headerTopDrop}>
+                            <Text style={styles.titlePrefix}>{t('home.title')}</Text>
+                            <Image source={require('../../assets/white-loup.png')} style={styles.tinyHeaderIcon} />
                         </View>
-                        <Text style={styles.newGameTitle}>{t('home.new_game')}</Text>
-                        <Text style={styles.newGameDesc}>{t('home.new_game_desc')}</Text>
-                    </View>
-                </TouchableOpacity>
+                        <Text style={styles.mainTitle}>{t('home.subtitle')}</Text>
+                        <Text style={styles.tagline}>{t('home.tagline')}</Text>
+                    </Animated.View>
 
-                {/* Continue Game */}
-                {hasActiveGame && (
-                    <TouchableOpacity
-                        style={styles.continueButton}
-                        activeOpacity={0.85}
-                        onPress={() => router.push('/game/dashboard')}
-                    >
-                        <View style={styles.continueInner}>
-                            <Ionicons name="play-circle" size={32} color={Colors.alive} />
-                            <View style={styles.continueText}>
-                                <Text style={styles.continueTitle}>{t('home.continue')}</Text>
-                                <Text style={styles.continueMeta}>
-                                    {t('home.players_alive', { alive: players.filter(p => p.isAlive).length, total: players.length })}
-                                </Text>
+                    {/* ─── Main Hero CTA ─── */}
+                    <Animated.View style={[styles.heroCardWrapper, { opacity: fadeAnim, transform: [{ scale: ctaScale }] }]}>
+                        <TouchableOpacity
+                            style={styles.heroCard}
+                            activeOpacity={0.9}
+                            onPress={() => {
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                                router.push('/game/mode');
+                            }}
+                        >
+                            {/* Decorative large wolf in background */}
+                            <Image 
+                                source={require('../../assets/white-loup.png')} 
+                                style={styles.heroCardBgIcon} 
+                            />
+                            
+                            <View style={styles.heroCardContent}>
+                                <View style={styles.heroCardHeader}>
+                                    <View style={styles.playIconWrap}>
+                                        <Ionicons name="play" size={24} color={Colors.background} />
+                                    </View>
+                                    <View style={styles.heroBadge}>
+                                        <Text style={styles.heroBadgeText}>NOUVEAU</Text>
+                                    </View>
+                                </View>
+                                
+                                <View style={styles.heroCardTextWrap}>
+                                    <Text style={styles.heroCardTitle}>{t('home.new_game')}</Text>
+                                    <Text style={styles.heroCardDesc}>{t('home.new_game_desc')}</Text>
+                                </View>
                             </View>
-                            <Ionicons name="chevron-forward" size={20} color={Colors.textMuted} />
-                        </View>
-                    </TouchableOpacity>
-                )}
+                        </TouchableOpacity>
+                    </Animated.View>
 
-                {/* Quick Stats */}
-                <View style={styles.statsRow}>
-                    <View style={styles.statBox}>
-                        <Ionicons name="moon" size={24} color={Colors.primaryLight} />
-                        <Text style={styles.statLabel}>{t('home.stat_night')}</Text>
-                        <Text style={styles.statDesc}>{t('home.stat_night_desc')}</Text>
-                    </View>
-                    <View style={styles.statBox}>
-                        <Ionicons name="sunny" size={24} color={Colors.mayor} />
-                        <Text style={styles.statLabel}>{t('home.stat_day')}</Text>
-                        <Text style={styles.statDesc}>{t('home.stat_day_desc')}</Text>
-                    </View>
-                </View>
+                    {/* ─── Continue Game (conditional) ─── */}
+                    {hasActiveGame && (
+                        <Animated.View style={[styles.continueWrapper, { opacity: fadeAnim }]}>
+                            <TouchableOpacity
+                                style={styles.continueCard}
+                                activeOpacity={0.8}
+                                onPress={() => {
+                                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                                    router.push('/game/dashboard');
+                                }}
+                            >
+                                <View style={styles.continueLeft}>
+                                    <View style={styles.continueIconWrap}>
+                                        <Ionicons name="time" size={22} color={Colors.accent} />
+                                    </View>
+                                    <View>
+                                        <Text style={styles.continueTitle}>{t('home.continue')}</Text>
+                                        <Text style={styles.continueMeta}>
+                                            {t('home.players_alive', {
+                                                alive: players.filter(p => p.isAlive).length,
+                                                total: players.length,
+                                            })}
+                                        </Text>
+                                    </View>
+                                </View>
+                                <Ionicons name="chevron-forward" size={24} color={Colors.textMuted} />
+                            </TouchableOpacity>
+                        </Animated.View>
+                    )}
 
-                <View style={styles.statsRow}>
-                    <View style={styles.statBox}>
-                        <Ionicons name="grid" size={24} color={Colors.alive} />
-                        <Text style={styles.statLabel}>{t('home.stat_dashboard')}</Text>
-                        <Text style={styles.statDesc}>{t('home.stat_dashboard_desc')}</Text>
-                    </View>
-                    <View style={styles.statBox}>
-                        <Ionicons name="trophy" size={24} color={Colors.accent} />
-                        <Text style={styles.statLabel}>{t('home.stat_victory')}</Text>
-                        <Text style={styles.statDesc}>{t('home.stat_victory_desc')}</Text>
-                    </View>
-                </View>
-            </View>
-        </SafeAreaView>
+                    {/* ─── Horizontal Features Carousel ─── */}
+                    <Animated.View style={[styles.featuresSection, { opacity: fadeAnim }]}>
+                        <Text style={styles.sectionTitle}>Fonctionnalités</Text>
+                        <ScrollView 
+                            horizontal 
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={styles.featuresScrollList}
+                            snapToInterval={SCREEN_WIDTH * 0.7 + Spacing.md}
+                            decelerationRate="fast"
+                        >
+                            {FEATURES.map((feat) => (
+                                <View key={feat.label} style={styles.featCard}>
+                                    <View style={[styles.featIconBox, { backgroundColor: feat.color + '15' }]}>
+                                        <Ionicons name={feat.icon as any} size={28} color={feat.color} />
+                                    </View>
+                                    <Text style={styles.featLabel}>{t(`home.${feat.label}` as any)}</Text>
+                                    <Text style={styles.featDesc}>{t(`home.${feat.desc}` as any)}</Text>
+                                </View>
+                            ))}
+                        </ScrollView>
+                    </Animated.View>
+
+                </ScrollView>
+            </SafeAreaView>
+        </View>
     );
 }
 
@@ -96,124 +175,230 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background,
     },
+    /* Ambient Background Orbs */
+    ambientOrb: {
+        position: 'absolute',
+        width: 300,
+        height: 300,
+        borderRadius: 150,
+        backgroundColor: Colors.primary,
+        opacity: 0.12,
+        // Using shadow for an ultra soft blur effect
+        shadowColor: Colors.primary,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 1,
+        shadowRadius: 60,
+        elevation: 10,
+    },
+    orb1: {
+        top: -100,
+        right: -100,
+    },
+    orb2: {
+        top: 200,
+        left: -150,
+        backgroundColor: Colors.secondary,
+        opacity: 0.08,
+    },
+    
+    scrollContent: {
+        paddingBottom: Spacing.xxl,
+    },
+
+    /* Header */
     header: {
-        paddingHorizontal: Spacing.lg,
+        paddingHorizontal: Spacing.xl,
         paddingTop: Spacing.xl,
         paddingBottom: Spacing.lg,
-        alignItems: 'center',
     },
-    subtitle: {
+    headerTopDrop: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.sm,
+        marginBottom: 4,
+    },
+    tinyHeaderIcon: {
+        width: 20,
+        height: 20,
+        tintColor: Colors.primary,
+        resizeMode: 'contain',
+    },
+    titlePrefix: {
         fontSize: FontSize.sm,
-        fontWeight: '800',
+        fontWeight: '900',
         color: Colors.primary,
         letterSpacing: 4,
-        marginBottom: Spacing.xs,
+        textTransform: 'uppercase',
     },
-    title: {
-        fontSize: 44,
+    mainTitle: {
+        fontSize: 48,
         fontWeight: '900',
         color: Colors.textPrimary,
         letterSpacing: -1,
+        marginBottom: Spacing.xs,
     },
     tagline: {
         fontSize: FontSize.md,
-        color: Colors.textMuted,
-        marginTop: Spacing.xs,
+        color: Colors.textSecondary,
+        fontWeight: '500',
     },
-    content: {
+
+    /* Hero CTA Card */
+    heroCardWrapper: {
+        paddingHorizontal: Spacing.lg,
+        marginBottom: Spacing.xl,
+    },
+    heroCard: {
+        backgroundColor: Colors.surfaceElevated,
+        borderRadius: 32,
+        height: 220,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: Colors.border,
+        ...Shadow.lg,
+    },
+    heroCardBgIcon: {
+        position: 'absolute',
+        right: -40,
+        bottom: -30,
+        width: 240,
+        height: 240,
+        opacity: 0.05,
+        tintColor: Colors.textPrimary,
+        transform: [{ rotate: '-15deg' }],
+        resizeMode: 'contain',
+    },
+    heroCardContent: {
         flex: 1,
+        padding: Spacing.xl,
+        justifyContent: 'space-between',
+    },
+    heroCardHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+    },
+    playIconWrap: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: Colors.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...Shadow.glow(Colors.primary),
+    },
+    heroBadge: {
+        backgroundColor: 'rgba(255,255,255,0.1)',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.05)',
+    },
+    heroBadgeText: {
+        fontSize: FontSize.xs,
+        fontWeight: '800',
+        color: Colors.textPrimary,
+        letterSpacing: 1,
+    },
+    heroCardTextWrap: {},
+    heroCardTitle: {
+        fontSize: FontSize.hero,
+        fontWeight: '900',
+        color: Colors.textPrimary,
+        marginBottom: 4,
+    },
+    heroCardDesc: {
+        fontSize: FontSize.sm,
+        color: Colors.textSecondary,
+        fontWeight: '500',
+    },
+
+    /* Continue Card */
+    continueWrapper: {
+        paddingHorizontal: Spacing.lg,
+        marginBottom: Spacing.xl,
+    },
+    continueCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: Colors.surface,
+        borderRadius: 24,
+        padding: Spacing.md,
+        paddingRight: Spacing.xl,
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    continueLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.md,
+    },
+    continueIconWrap: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: Colors.accent + '15',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    continueTitle: {
+        fontSize: FontSize.md,
+        fontWeight: '800',
+        color: Colors.textPrimary,
+        marginBottom: 2,
+    },
+    continueMeta: {
+        fontSize: FontSize.xs,
+        color: Colors.textMuted,
+        fontWeight: '600',
+    },
+
+    /* Features Carousel */
+    featuresSection: {
+        marginTop: Spacing.sm,
+    },
+    sectionTitle: {
+        fontSize: FontSize.lg,
+        fontWeight: '800',
+        color: Colors.textPrimary,
+        paddingHorizontal: Spacing.xl,
+        marginBottom: Spacing.md,
+    },
+    featuresScrollList: {
         paddingHorizontal: Spacing.lg,
         gap: Spacing.md,
     },
-    newGameButton: {
-        borderRadius: BorderRadius.xl,
-        overflow: 'hidden',
-        backgroundColor: Colors.surfaceElevated,
-        borderWidth: 1,
-        borderColor: Colors.primary + '40',
-        position: 'relative',
-        ...Shadow.md,
-    },
-    newGameGlow: {
-        position: 'absolute',
-        top: -50,
-        left: '30%',
-        width: 150,
-        height: 150,
-        borderRadius: 75,
-        backgroundColor: Colors.primary + '15',
-    },
-    newGameInner: {
-        padding: Spacing.xl,
-        alignItems: 'center',
-        gap: Spacing.sm,
-    },
-    newGameIcon: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        backgroundColor: Colors.primary + '15',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: Spacing.sm,
-    },
-    newGameTitle: {
-        fontSize: FontSize.xxl,
-        fontWeight: '800',
-        color: Colors.textPrimary,
-    },
-    newGameDesc: {
-        fontSize: FontSize.md,
-        color: Colors.textSecondary,
-        textAlign: 'center',
-    },
-    continueButton: {
+    featCard: {
+        width: SCREEN_WIDTH * 0.7,
+        height: 180,
         backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.lg,
-        borderWidth: 1,
-        borderColor: Colors.alive + '30',
-        ...Shadow.sm,
-    },
-    continueInner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: Spacing.md,
-        gap: Spacing.md,
-    },
-    continueText: {
-        flex: 1,
-    },
-    continueTitle: {
-        fontSize: FontSize.lg,
-        fontWeight: '700',
-        color: Colors.textPrimary,
-    },
-    continueMeta: {
-        fontSize: FontSize.sm,
-        color: Colors.alive,
-        marginTop: 2,
-    },
-    statsRow: {
-        flexDirection: 'row',
-        gap: Spacing.md,
-    },
-    statBox: {
-        flex: 1,
-        backgroundColor: Colors.surface,
-        borderRadius: BorderRadius.md,
+        borderRadius: 28,
+        padding: Spacing.lg,
         borderWidth: 1,
         borderColor: Colors.border,
-        padding: Spacing.md,
-        gap: Spacing.xs,
+        justifyContent: 'flex-end',
     },
-    statLabel: {
-        fontSize: FontSize.sm,
-        fontWeight: '700',
+    featIconBox: {
+        width: 48,
+        height: 48,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'absolute',
+        top: Spacing.lg,
+        left: Spacing.lg,
+    },
+    featLabel: {
+        fontSize: FontSize.lg,
+        fontWeight: '800',
         color: Colors.textPrimary,
+        marginBottom: 6,
     },
-    statDesc: {
-        fontSize: FontSize.xs,
+    featDesc: {
+        fontSize: FontSize.sm,
         color: Colors.textMuted,
-        lineHeight: 16,
+        lineHeight: 20,
     },
 });
