@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -19,6 +19,17 @@ export default function RolesScreen() {
     const { players, selectedRoles, setSelectedRoles, setDifficulty, difficulty } = useGameStore();
     const [localRoles, setLocalRoles] = useState<string[]>(selectedRoles);
     const [currentDifficulty, setCurrentDifficulty] = useState<Difficulty>(difficulty);
+
+    // Screen entry animation
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(20)).current;
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]).start();
+    }, []);
 
     const totalSelected = localRoles.length;
     const playerCount = players.length;
@@ -117,10 +128,11 @@ export default function RolesScreen() {
 
     return (
         <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
+          <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+                    <Ionicons name="chevron-back" size={24} color={Colors.primary} />
                 </TouchableOpacity>
                 <View style={isRTL ? { alignItems: 'flex-end' } : {}}>
                     <Text style={styles.headerTitle}>{t('roles_setup.title')}</Text>
@@ -176,6 +188,7 @@ export default function RolesScreen() {
                     icon={<Ionicons name="shuffle" size={20} color={Colors.textPrimary} />}
                 />
             </View>
+          </Animated.View>
         </SafeAreaView>
     );
 }
@@ -199,6 +212,8 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: Colors.border,
     },
     headerTitle: {
         fontSize: FontSize.xl,

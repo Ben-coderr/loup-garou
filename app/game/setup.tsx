@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -27,6 +27,17 @@ export default function SetupScreen() {
     const [nameInput, setNameInput] = useState('');
     const [showConfig, setShowConfig] = useState(false);
 
+    // Screen entry animation
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(20)).current;
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]).start();
+    }, []);
+
     const handleAddPlayer = () => {
         const input = nameInput.trim();
         if (!input) return;
@@ -53,7 +64,6 @@ export default function SetupScreen() {
     const hasWitch = selectedRoles.includes('witch');
     const hasVoleur = selectedRoles.includes('voleur') || selectedRoles.includes('thief');
 
-    // Voleur spare card picker helper
     const [spareSlot1, setSpareSlot1] = useState(voleurSpareCards[0] || '');
     const [spareSlot2, setSpareSlot2] = useState(voleurSpareCards[1] || '');
 
@@ -61,221 +71,223 @@ export default function SetupScreen() {
 
     return (
         <SafeAreaView style={[styles.container, isRTL && { direction: 'rtl' }]}>
-            {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
-                </TouchableOpacity>
-                <View style={styles.headerTextBlock}>
-                    <Text style={styles.headerTitle}>{t('setup.title')}</Text>
-                    <Text style={styles.headerSubtitle}>
-                        {gameMode === 'physical' ? t('setup.subtitle_physical') : t('setup.subtitle_digital')} · {t('setup.players_count', { count: players.length })}
-                    </Text>
-                </View>
-                <View style={styles.countBadge}>
-                    <Text style={styles.countText}>{players.length}/40</Text>
-                </View>
-            </View>
-
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-                {/* Name Input */}
-                <View style={styles.inputRow}>
-                    <View style={styles.inputContainer}>
-                        <Ionicons name="person-add" size={20} color={Colors.textMuted} />
-                        <TextInput
-                            style={[styles.input, isRTL && { textAlign: 'right' }]}
-                            placeholder={t('setup.input_placeholder')}
-                            placeholderTextColor={Colors.textMuted}
-                            value={nameInput}
-                            onChangeText={setNameInput}
-                            onSubmitEditing={handleAddPlayer}
-                            returnKeyType="done"
-                            autoCapitalize="words"
-                            maxLength={20}
-                        />
+            <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                        <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+                    </TouchableOpacity>
+                    <View style={styles.headerTextBlock}>
+                        <Text style={styles.headerTitle}>{t('setup.title')}</Text>
+                        <Text style={styles.headerSubtitle}>
+                            {gameMode === 'physical' ? t('setup.subtitle_physical') : t('setup.subtitle_digital')} · {t('setup.players_count', { count: players.length })}
+                        </Text>
                     </View>
-                    <TouchableOpacity
-                        style={[styles.addBtn, !nameInput.trim() && styles.addBtnDisabled]}
-                        onPress={handleAddPlayer}
-                        disabled={!nameInput.trim()}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons name="add" size={28} color={Colors.textPrimary} />
-                    </TouchableOpacity>
-                </View>
-
-                {/* Quick Generate Row */}
-                <View style={{flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm, paddingHorizontal: Spacing.xl}}>
-                    <TouchableOpacity
-                        style={{flex: 1, backgroundColor: Colors.surface, padding: 12, borderRadius: BorderRadius.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.border}}
-                        onPress={() => {
-                            const count = 5;
-                            const startIdx = players.length;
-                            for (let i = 0; i < Math.min(count, 40 - startIdx); i++) {
-                                addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
-                            }
-                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                        }}
-                    >
-                        <Text style={{color: Colors.textSecondary, fontWeight: '600'}}>+5 Joueurs</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={{flex: 1, backgroundColor: Colors.surface, padding: 12, borderRadius: BorderRadius.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.border}}
-                        onPress={() => {
-                            const count = 10;
-                            const startIdx = players.length;
-                            for (let i = 0; i < Math.min(count, 40 - startIdx); i++) {
-                                addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
-                            }
-                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                        }}
-                    >
-                        <Text style={{color: Colors.textSecondary, fontWeight: '600'}}>+10 Joueurs</Text>
-                    </TouchableOpacity>
-                </View>
-
-                {/* Live faction count */}
-                {players.length > 0 && (
-                    <View style={styles.factionRow}>
-                        <FactionCounter
-                            werewolves={factionCounts.werewolves}
-                            villagers={factionCounts.villagers}
-                            total={factionCounts.total}
-                        />
+                    <View style={styles.countBadge}>
+                        <Text style={styles.countText}>{players.length}/40</Text>
                     </View>
-                )}
+                </View>
 
-                {/* Session Config Banner (Witch / Voleur) */}
-                {(hasWitch || hasVoleur) && (
-                    <TouchableOpacity
-                        style={styles.configBanner}
-                        onPress={() => setShowConfig(!showConfig)}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name="settings" size={18} color={Colors.accent} />
-                        <Text style={styles.configBannerText}>{t('setup.config_session')}</Text>
-                        <Ionicons name={showConfig ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
-                    </TouchableOpacity>
-                )}
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+                    {/* Name Input */}
+                    <View style={styles.inputRow}>
+                        <View style={styles.inputContainer}>
+                            <Ionicons name="person-add" size={20} color={Colors.textMuted} />
+                            <TextInput
+                                style={[styles.input, isRTL && { textAlign: 'right' }]}
+                                placeholder={t('setup.input_placeholder')}
+                                placeholderTextColor={Colors.textMuted}
+                                value={nameInput}
+                                onChangeText={setNameInput}
+                                onSubmitEditing={handleAddPlayer}
+                                returnKeyType="done"
+                                autoCapitalize="words"
+                                maxLength={20}
+                            />
+                        </View>
+                        <TouchableOpacity
+                            style={[styles.addBtn, !nameInput.trim() && styles.addBtnDisabled]}
+                            onPress={handleAddPlayer}
+                            disabled={!nameInput.trim()}
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons name="add" size={28} color={Colors.textPrimary} />
+                        </TouchableOpacity>
+                    </View>
 
-                {showConfig && (
-                    <View style={styles.configPanel}>
-                        {/* Sorcière Charges */}
-                        {hasWitch && (
-                            <View style={styles.configSection}>
-                                <Text style={styles.configTitle}>{t('setup.witch_charges')}</Text>
-                                <View style={styles.chargeRow}>
-                                    <Text style={styles.chargeLabel}>{t('setup.heal_label')}</Text>
-                                    <View style={styles.chargeOptions}>
-                                        {CHARGE_OPTIONS.map(n => (
-                                            <TouchableOpacity
-                                                key={n}
-                                                style={[styles.chargePill, witchPotions.healCharges === n && styles.chargePillActive]}
-                                                onPress={() => setWitchCharges(n, witchPotions.poisonCharges)}
-                                                activeOpacity={0.7}
-                                            >
-                                                <Text style={[styles.chargeVal, witchPotions.healCharges === n && styles.chargeValActive]}>{n}</Text>
-                                            </TouchableOpacity>
-                                        ))}
-                                    </View>
-                                </View>
-                                <View style={styles.chargeRow}>
-                                    <Text style={styles.chargeLabel}>{t('setup.poison_label')}</Text>
-                                    <View style={styles.chargeOptions}>
-                                        {CHARGE_OPTIONS.map(n => (
-                                            <TouchableOpacity
-                                                key={n}
-                                                style={[styles.chargePill, witchPotions.poisonCharges === n && styles.chargePillActive]}
-                                                onPress={() => setWitchCharges(witchPotions.healCharges, n)}
-                                                activeOpacity={0.7}
-                                            >
-                                                <Text style={[styles.chargeVal, witchPotions.poisonCharges === n && styles.chargeValActive]}>{n}</Text>
-                                            </TouchableOpacity>
-                                        ))}
-                                    </View>
-                                </View>
-                            </View>
-                        )}
+                    {/* Quick Generate Row */}
+                    <View style={styles.quickGenRow}>
+                        <TouchableOpacity
+                            style={styles.quickGenBtn}
+                            onPress={() => {
+                                const count = 5;
+                                const startIdx = players.length;
+                                for (let i = 0; i < Math.min(count, 40 - startIdx); i++) {
+                                    addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
+                                }
+                                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                            }}
+                        >
+                            <Text style={styles.quickGenText}>+5 Joueurs</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={styles.quickGenBtn}
+                            onPress={() => {
+                                const count = 10;
+                                const startIdx = players.length;
+                                for (let i = 0; i < Math.min(count, 40 - startIdx); i++) {
+                                    addPlayer(`${t('common.player')} ${startIdx + i + 1}`);
+                                }
+                                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                            }}
+                        >
+                            <Text style={styles.quickGenText}>+10 Joueurs</Text>
+                        </TouchableOpacity>
+                    </View>
 
-                        {/* Voleur Spare Cards */}
-                        {hasVoleur && (
-                            <View style={styles.configSection}>
-                                <Text style={styles.configTitle}>{t('setup.thief_spares')}</Text>
-                                {[
-                                    { label: t('setup.card_1'), val: spareSlot1, set: (v: string) => { setSpareSlot1(v); setVoleurSpareCards([v, spareSlot2]); } },
-                                    { label: t('setup.card_2'), val: spareSlot2, set: (v: string) => { setSpareSlot2(v); setVoleurSpareCards([spareSlot1, v]); } },
-                                ].map(slot => (
-                                    <View key={slot.label} style={styles.spareRow}>
-                                        <Text style={styles.spareLabel}>{slot.label}</Text>
-                                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.spareScroll}>
-                                            {roleOptions.map(r => (
+                    {/* Live faction count */}
+                    {players.length > 0 && (
+                        <View style={styles.factionRow}>
+                            <FactionCounter
+                                werewolves={factionCounts.werewolves}
+                                villagers={factionCounts.villagers}
+                                total={factionCounts.total}
+                            />
+                        </View>
+                    )}
+
+                    {/* Session Config Banner */}
+                    {(hasWitch || hasVoleur) && (
+                        <TouchableOpacity
+                            style={styles.configBanner}
+                            onPress={() => setShowConfig(!showConfig)}
+                            activeOpacity={0.8}
+                        >
+                            <Ionicons name="settings" size={18} color={Colors.accent} />
+                            <Text style={styles.configBannerText}>{t('setup.config_session')}</Text>
+                            <Ionicons name={showConfig ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
+                        </TouchableOpacity>
+                    )}
+
+                    {showConfig && (
+                        <View style={styles.configPanel}>
+                            {hasWitch && (
+                                <View style={styles.configSection}>
+                                    <Text style={styles.configTitle}>{t('setup.witch_charges')}</Text>
+                                    <View style={styles.chargeRow}>
+                                        <Text style={styles.chargeLabel}>{t('setup.heal_label')}</Text>
+                                        <View style={styles.chargeOptions}>
+                                            {CHARGE_OPTIONS.map(n => (
                                                 <TouchableOpacity
-                                                    key={r.id}
-                                                    style={[styles.sparePill, slot.val === r.id && styles.sparePillActive]}
-                                                    onPress={() => slot.set(r.id)}
+                                                    key={n}
+                                                    style={[styles.chargePill, witchPotions.healCharges === n && styles.chargePillActive]}
+                                                    onPress={() => setWitchCharges(n, witchPotions.poisonCharges)}
                                                     activeOpacity={0.7}
                                                 >
-                                                    <Text style={[styles.sparePillText, slot.val === r.id && styles.sparePillTextActive]}>
-                                                        {t(`roles.${r.id}.name` as TranslationKey)}
-                                                    </Text>
+                                                    <Text style={[styles.chargeVal, witchPotions.healCharges === n && styles.chargeValActive]}>{n}</Text>
                                                 </TouchableOpacity>
                                             ))}
-                                        </ScrollView>
+                                        </View>
                                     </View>
-                                ))}
+                                    <View style={styles.chargeRow}>
+                                        <Text style={styles.chargeLabel}>{t('setup.poison_label')}</Text>
+                                        <View style={styles.chargeOptions}>
+                                            {CHARGE_OPTIONS.map(n => (
+                                                <TouchableOpacity
+                                                    key={n}
+                                                    style={[styles.chargePill, witchPotions.poisonCharges === n && styles.chargePillActive]}
+                                                    onPress={() => setWitchCharges(witchPotions.healCharges, n)}
+                                                    activeOpacity={0.7}
+                                                >
+                                                    <Text style={[styles.chargeVal, witchPotions.poisonCharges === n && styles.chargeValActive]}>{n}</Text>
+                                                </TouchableOpacity>
+                                            ))}
+                                        </View>
+                                    </View>
+                                </View>
+                            )}
+
+                            {hasVoleur && (
+                                <View style={styles.configSection}>
+                                    <Text style={styles.configTitle}>{t('setup.thief_spares')}</Text>
+                                    {[
+                                        { label: t('setup.card_1'), val: spareSlot1, set: (v: string) => { setSpareSlot1(v); setVoleurSpareCards([v, spareSlot2]); } },
+                                        { label: t('setup.card_2'), val: spareSlot2, set: (v: string) => { setSpareSlot2(v); setVoleurSpareCards([spareSlot1, v]); } },
+                                    ].map(slot => (
+                                        <View key={slot.label} style={styles.spareRow}>
+                                            <Text style={styles.spareLabel}>{slot.label}</Text>
+                                            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.spareScroll}>
+                                                {roleOptions.map(r => (
+                                                    <TouchableOpacity
+                                                        key={r.id}
+                                                        style={[styles.sparePill, slot.val === r.id && styles.sparePillActive]}
+                                                        onPress={() => slot.set(r.id)}
+                                                        activeOpacity={0.7}
+                                                    >
+                                                        <Text style={[styles.sparePillText, slot.val === r.id && styles.sparePillTextActive]}>
+                                                            {t(`roles.${r.id}.name` as TranslationKey)}
+                                                        </Text>
+                                                    </TouchableOpacity>
+                                                ))}
+                                            </ScrollView>
+                                        </View>
+                                    ))}
+                                </View>
+                            )}
+                        </View>
+                    )}
+
+                    {/* Player List */}
+                    <FlatList
+                        data={players}
+                        keyExtractor={item => item.id}
+                        contentContainerStyle={styles.list}
+                        showsVerticalScrollIndicator={false}
+                        renderItem={({ item, index }) => (
+                            <View style={styles.playerRow}>
+                                <Text style={styles.playerIndex}>{index + 1}</Text>
+                                <PlayerCard
+                                    player={item}
+                                    compact
+                                    style={styles.playerCard}
+                                />
+                                <TouchableOpacity
+                                    onPress={() => removePlayer(item.id)}
+                                    style={styles.removeBtn}
+                                    activeOpacity={0.7}
+                                >
+                                    <Ionicons name="close-circle" size={24} color={Colors.danger} />
+                                </TouchableOpacity>
                             </View>
                         )}
-                    </View>
-                )}
-
-                {/* Player List */}
-                <FlatList
-                    data={players}
-                    keyExtractor={item => item.id}
-                    contentContainerStyle={styles.list}
-                    showsVerticalScrollIndicator={false}
-                    renderItem={({ item, index }) => (
-                        <View style={styles.playerRow}>
-                            <Text style={styles.playerIndex}>{index + 1}</Text>
-                            <PlayerCard
-                                player={item}
-                                compact
-                                style={styles.playerCard}
-                            />
-                            <TouchableOpacity
-                                onPress={() => removePlayer(item.id)}
-                                style={styles.removeBtn}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="close-circle" size={24} color={Colors.deadRed} />
-                            </TouchableOpacity>
-                        </View>
-                    )}
-                    ListEmptyComponent={
-                        <View style={styles.emptyState}>
-                            <Ionicons name="people-outline" size={64} color={Colors.textMuted} />
-                            <Text style={styles.emptyTitle}>{t('setup.no_players')}</Text>
-                            <Text style={styles.emptyDesc}>{t('setup.add_min_4')}</Text>
-                        </View>
-                    }
-                />
-
-                {/* Bottom CTA */}
-                <View style={styles.bottomBar}>
-                    <Button
-                        title={canProceed ? t('setup.assign_roles', { count: players.length }) : t('setup.need_roles')}
-                        onPress={() => router.push('/game/roles')}
-                        variant="primary"
-                        size="lg"
-                        fullWidth
-                        disabled={!canProceed}
-                        icon={<Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />}
+                        ListEmptyComponent={
+                            <View style={styles.emptyState}>
+                                <View style={styles.emptyIcon}>
+                                    <Ionicons name="people-outline" size={48} color={Colors.textMuted} />
+                                </View>
+                                <Text style={styles.emptyTitle}>{t('setup.no_players')}</Text>
+                                <Text style={styles.emptyDesc}>{t('setup.add_min_4')}</Text>
+                            </View>
+                        }
                     />
-                    {!canProceed && (
-                        <Text style={styles.minWarning}>{t('setup.need_roles')}</Text>
-                    )}
-                </View>
-            </KeyboardAvoidingView>
+
+                    {/* Bottom CTA */}
+                    <View style={styles.bottomBar}>
+                        <Button
+                            title={canProceed ? t('setup.assign_roles', { count: players.length }) : t('setup.need_roles')}
+                            onPress={() => router.push('/game/roles')}
+                            variant="primary"
+                            size="lg"
+                            fullWidth
+                            disabled={!canProceed}
+                            icon={<Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />}
+                        />
+                        {!canProceed && (
+                            <Text style={styles.minWarning}>{t('setup.need_roles')}</Text>
+                        )}
+                    </View>
+                </KeyboardAvoidingView>
+            </Animated.View>
         </SafeAreaView>
     );
 }
@@ -289,7 +301,7 @@ const styles = StyleSheet.create({
     },
     backBtn: {
         width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.surface,
-        alignItems: 'center', justifyContent: 'center',
+        alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.border,
     },
     headerTextBlock: { flex: 1 },
     headerTitle: { fontSize: FontSize.xl, fontWeight: '800', color: Colors.textPrimary },
@@ -305,17 +317,25 @@ const styles = StyleSheet.create({
     },
     inputContainer: {
         flex: 1, flexDirection: 'row', alignItems: 'center',
-        backgroundColor: Colors.surface, borderRadius: BorderRadius.md,
+        backgroundColor: Colors.surfaceElevated, borderRadius: BorderRadius.md,
         borderWidth: 1, borderColor: Colors.border,
         paddingHorizontal: Spacing.md, gap: Spacing.sm,
     },
-    input: { flex: 1, color: Colors.textPrimary, fontSize: FontSize.md, paddingVertical: Spacing.md },
+    input: { flex: 1, color: Colors.textPrimary, fontSize: FontSize.md, paddingVertical: 14 },
     addBtn: {
-        width: 52, height: 52, borderRadius: BorderRadius.md, backgroundColor: Colors.primary,
-        alignItems: 'center', justifyContent: 'center', ...Shadow.sm,
+        width: 52, height: 52, borderRadius: 14, backgroundColor: Colors.primary,
+        alignItems: 'center', justifyContent: 'center', ...Shadow.primary,
     },
     addBtnDisabled: { opacity: 0.4 },
-    factionRow: { paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm },
+    quickGenRow: {
+        flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm, paddingHorizontal: Spacing.xl,
+    },
+    quickGenBtn: {
+        flex: 1, backgroundColor: Colors.surface, padding: Spacing.md,
+        borderRadius: BorderRadius.md, alignItems: 'center', borderWidth: 1, borderColor: Colors.border,
+    },
+    quickGenText: { color: Colors.textSecondary, fontWeight: '600', fontSize: FontSize.sm },
+    factionRow: { paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm, marginTop: Spacing.sm },
     configBanner: {
         flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
         marginHorizontal: Spacing.lg, backgroundColor: Colors.surfaceHighlight,
@@ -360,6 +380,11 @@ const styles = StyleSheet.create({
     emptyState: {
         alignItems: 'center', justifyContent: 'center',
         paddingVertical: Spacing.xxl * 2, gap: Spacing.sm,
+    },
+    emptyIcon: {
+        width: 80, height: 80, borderRadius: 40,
+        backgroundColor: Colors.surfaceElevated,
+        alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.sm,
     },
     emptyTitle: { fontSize: FontSize.xl, fontWeight: '700', color: Colors.textSecondary },
     emptyDesc: { fontSize: FontSize.md, color: Colors.textMuted },

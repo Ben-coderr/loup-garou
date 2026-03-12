@@ -141,7 +141,7 @@ export default function AssignScreen() {
                     // Role reveal
                     <>
                         <View style={[styles.roleRevealCard, {
-                            borderColor: currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager,
+                            borderColor: currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.secondary : Colors.villager,
                         }]}>
                             <Image 
                                 source={getRoleImage(currentRole?.id, currentRole?.faction === 'werewolf' ? 'wolf' : 'village')}
@@ -149,7 +149,7 @@ export default function AssignScreen() {
                             />
                             <Text style={styles.roleTitle}>{t(`roles.${currentRole?.id}.name` as TranslationKey)}</Text>
                             <Text style={[styles.roleFaction, {
-                                color: currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.accent : Colors.villager,
+                                color: currentRole?.faction === 'werewolf' ? Colors.werewolf : currentRole?.faction === 'solo' ? Colors.secondary : Colors.villager,
                             }]}>
                                 {currentRole?.faction === 'werewolf' ? t('roles_setup.faction_werewolf').toUpperCase() : currentRole?.faction === 'solo' ? t('roles_setup.faction_solo').toUpperCase() : t('roles_setup.faction_villager').toUpperCase()}
                             </Text>
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: Spacing.md,
         width: '100%',
-        ...Shadow.md,
+        ...Shadow.lg,
     },
     roleIconBig: {
         width: 96,
