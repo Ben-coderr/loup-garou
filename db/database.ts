@@ -8,61 +8,71 @@ let db: SQLite.SQLiteDatabase | null = null;
 // ──────────────────────────────────────
 const DB_VERSION = 2; // v3.0 schema = version 2
 
+let initPromise: Promise<void> | null = null;
+
 export async function initDB(): Promise<void> {
-    db = await SQLite.openDatabaseAsync('loupgarou.db');
+    if (initPromise) return initPromise;
 
-    // Create version table
-    await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS db_meta (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
-  `);
+    initPromise = (async () => {
+        const _db = await SQLite.openDatabaseAsync('loupgarou.db');
 
-    const versionRow = await db.getFirstAsync<{ value: string }>(
-        'SELECT value FROM db_meta WHERE key = ?', ['version']
-    );
-    const currentVersion = versionRow ? parseInt(versionRow.value, 10) : 0;
-
-    // ─── Base schema (v1) ───
-    await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      date TEXT NOT NULL,
-      player_count INTEGER NOT NULL,
-      round_count INTEGER NOT NULL,
-      duration INTEGER NOT NULL,
-      winner TEXT NOT NULL,
-      game_mode TEXT NOT NULL DEFAULT 'physical'
-    );
-  `);
-
-    await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS session_players (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      session_id TEXT NOT NULL,
-      name TEXT NOT NULL,
-      role_id TEXT NOT NULL,
-      survived INTEGER NOT NULL DEFAULT 0,
-      was_mayor INTEGER NOT NULL DEFAULT 0,
-      was_infected INTEGER NOT NULL DEFAULT 0,
-      was_charmed INTEGER NOT NULL DEFAULT 0,
-      FOREIGN KEY (session_id) REFERENCES sessions(id)
-    );
-  `);
-
-    // ─── v2 migrations (additive only) ───
-    if (currentVersion < 2) {
-        // Add columns if missing (ALTER TABLE on existing DBs from v1)
-        try { await db.execAsync(`ALTER TABLE sessions ADD COLUMN game_mode TEXT NOT NULL DEFAULT 'physical'`); } catch (_) { /* already exists */ }
-        try { await db.execAsync(`ALTER TABLE session_players ADD COLUMN was_infected INTEGER NOT NULL DEFAULT 0`); } catch (_) { /* already exists */ }
-        try { await db.execAsync(`ALTER TABLE session_players ADD COLUMN was_charmed INTEGER NOT NULL DEFAULT 0`); } catch (_) { /* already exists */ }
-
-        await db.runAsync(
-            `INSERT OR REPLACE INTO db_meta (key, value) VALUES (?, ?)`,
-            ['version', String(DB_VERSION)]
+        // Create version table
+        await _db.execAsync(`
+        CREATE TABLE IF NOT EXISTS db_meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
         );
-    }
+      `);
+
+        const versionRow = await _db.getFirstAsync<{ value: string }>(
+            'SELECT value FROM db_meta WHERE key = ?', ['version']
+        );
+        const currentVersion = versionRow ? parseInt(versionRow.value, 10) : 0;
+
+        // ─── Base schema (v1) ───
+        await _db.execAsync(`
+        CREATE TABLE IF NOT EXISTS sessions (
+          id TEXT PRIMARY KEY,
+          date TEXT NOT NULL,
+          player_count INTEGER NOT NULL,
+          round_count INTEGER NOT NULL,
+          duration INTEGER NOT NULL,
+          winner TEXT NOT NULL,
+          game_mode TEXT NOT NULL DEFAULT 'physical'
+        );
+      `);
+
+        await _db.execAsync(`
+        CREATE TABLE IF NOT EXISTS session_players (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          session_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          role_id TEXT NOT NULL,
+          survived INTEGER NOT NULL DEFAULT 0,
+          was_mayor INTEGER NOT NULL DEFAULT 0,
+          was_infected INTEGER NOT NULL DEFAULT 0,
+          was_charmed INTEGER NOT NULL DEFAULT 0,
+          FOREIGN KEY (session_id) REFERENCES sessions(id)
+        );
+      `);
+
+        // ─── v2 migrations (additive only) ───
+        if (currentVersion < 2) {
+            // Add columns if missing (ALTER TABLE on existing DBs from v1)
+            try { await _db.execAsync(`ALTER TABLE sessions ADD COLUMN game_mode TEXT NOT NULL DEFAULT 'physical'`); } catch (_) { /* already exists */ }
+            try { await _db.execAsync(`ALTER TABLE session_players ADD COLUMN was_infected INTEGER NOT NULL DEFAULT 0`); } catch (_) { /* already exists */ }
+            try { await _db.execAsync(`ALTER TABLE session_players ADD COLUMN was_charmed INTEGER NOT NULL DEFAULT 0`); } catch (_) { /* already exists */ }
+
+            await _db.runAsync(
+                `INSERT OR REPLACE INTO db_meta (key, value) VALUES (?, ?)`,
+                ['version', String(DB_VERSION)]
+            );
+        }
+
+        db = _db;
+    })();
+
+    return initPromise;
 }
 
 export async function saveSession(session: Session): Promise<void> {
