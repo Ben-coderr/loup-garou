@@ -125,6 +125,7 @@
     "app": "App",
     "version": "Version",
     "built_with": "Built with",
+    "built_by": "Built by",
     "theme": "Theme",
     "keep_awake": "Keep screen awake",
     "default_mode": "Default Game Mode",
