@@ -8,7 +8,7 @@ export type GamePhase = 'setup' | 'night' | 'day' | 'vote' | 'victory';
 
 export type Difficulty = 'beginner' | 'standard' | 'expert';
 
-export type GameMode = 'physical' | 'digital';
+export type GameMode = 'physical' | 'digital' | 'multiplayer';
 
 export interface Role {
   id: string;
