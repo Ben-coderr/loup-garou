@@ -10,13 +10,15 @@
     "build:android-release": "export JAVA_HOME=$(/usr/libexec/java_home -v 23) && export ANDROID_HOME=$HOME/Library/Android/sdk && export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/tools:$PATH && npx expo prebuild --platform android --no-install && cd android && ./gradlew clean && ./gradlew assembleRelease"
   },
   "dependencies": {
+    "@expo-google-fonts/cairo": "^0.4.2",
     "@expo/metro-runtime": "~55.0.6",
     "@expo/vector-icons": "^15.0.2",
-    "@react-native-async-storage/async-storage": "^3.0.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~55.0.5",
     "expo-av": "^16.0.8",
     "expo-blur": "~55.0.9",
     "expo-constants": "~55.0.7",
+    "expo-font": "~55.0.4",
     "expo-haptics": "~55.0.8",
     "expo-keep-awake": "~55.0.4",
     "expo-linking": "~55.0.7",

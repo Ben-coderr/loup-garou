@@ -10,7 +10,8 @@
     "scheme": "loup-garou",
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-font"
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
