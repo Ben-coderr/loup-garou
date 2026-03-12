@@ -1,24 +1,34 @@
 {
   "roles": {
-    "villager": {
-      "name": "Villager",
-      "description": "You are a simple Villager. Your only weapon is your intuition.",
-      "action_prompt": "Sleeps peacefully."
-    },
     "werewolf": {
       "name": "Werewolf",
-      "description": "You devour a Villager each night with your pack.",
-      "action_prompt": "Choose a victim."
+      "description": "Every night, Werewolves wake up together and choose a victim to devour. They must stay hidden during the day.",
+      "action_prompt": "Werewolves: choose a victim to eliminate tonight."
     },
     "alpha_werewolf": {
       "name": "Alpha Werewolf",
-      "description": "The Leader of the Wolves wakes with the pack. If seen by the Seer, appears as a Villager.",
-      "action_prompt": "Alpha Wolf wakes with the other Wolves. Choose a victim."
+      "description": "The leader of the wolves wakes with the pack. Seen by the Seer, appears as a Villager.",
+      "action_prompt": "Alpha Wolf wakes with the other wolves. Choose a victim."
     },
     "mystic_wolf": {
       "name": "Mystic Wolf",
-      "description": "After the Wolves' phase, the Mystic Wolf can investigate a player to know their role.",
+      "description": "After the wolves phase, the Mystic Wolf can investigate a player to know their role.",
       "action_prompt": "Mystic Wolf: choose a player to investigate."
+    },
+    "loup_blanc": {
+      "name": "White Wolf",
+      "description": "Every other night, the White Wolf wakes alone and can eliminate another Werewolf. Wins by being the last survivor.",
+      "action_prompt": "White Wolf: optionally choose a Wolf to eliminate (even nights only)."
+    },
+    "loup_noir": {
+      "name": "Black Wolf",
+      "description": "Every night, after the wolves' choice, the Black Wolf can infect the victim instead of killing them. The infected victim secretly joins the wolves.",
+      "action_prompt": "Black Wolf: the victim is designated. Infect instead of killing? (the victim stays alive but joins the Wolves)"
+    },
+    "grand_mechant_loup": {
+      "name": "Big Bad Wolf",
+      "description": "As long as no Wolf is dead, the Big Bad Wolf can choose a second victim every night. If he dies or a Wolf dies, this power disappears.",
+      "action_prompt": "Big Bad Wolf: choose a SECOND victim (in addition to the Wolves')."
     },
     "wolf_cub": {
       "name": "Wolf Cub",
@@ -27,78 +37,128 @@
     },
     "seer": {
       "name": "Seer",
-      "description": "Each night, you discover the true identity of a player.",
-      "action_prompt": "Choose a player to inspect."
+      "description": "Every night, the Seer can look at a player's card to know their faction.",
+      "action_prompt": "Seer: choose a player to investigate (faction revealed)."
     },
     "witch": {
       "name": "Witch",
-      "description": "You have a healing potion and a poison potion.",
-      "action_prompt": "Use your potions?"
+      "description": "The Witch has a healing potion and a poison potion. Each potion can only be used once (configurable).",
+      "action_prompt": "Witch: the victim is revealed. Use healing potion? Use poison potion on someone?"
     },
-    "savior": {
-      "name": "Savior",
-      "description": "Each night, you can protect one player from the Werewolves.",
-      "action_prompt": "Choose a player to protect."
-    },
-    "loup_noir": {
-      "name": "Black Wolf",
-      "description": "Once per game, you can infect a victim to turn them into a Werewolf.",
-      "action_prompt": "Infect the victim?"
-    },
-    "loup_blanc": {
-      "name": "White Wolf",
-      "description": "You win alone. Every other night, you can devour a Werewolf.",
-      "action_prompt": "Devour a Werewolf?"
-    },
-    "grand_mechant_loup": {
-      "name": "Big Bad Wolf",
-      "description": "As long as no Werewolf is dead, you can devour a second victim.",
-      "action_prompt": "Devour a second victim?"
-    },
-    "cupidon": {
+    "cupid": {
       "name": "Cupid",
-      "description": "On the first night, you choose two players to be lovers.",
-      "action_prompt": "Choose the lovers."
+      "description": "On the first night only, Cupid binds two players as Lovers. If one dies, the other dies of a broken heart.",
+      "action_prompt": "Cupid: choose two players to bind as Lovers."
     },
-    "chasseur": {
+    "hunter": {
       "name": "Hunter",
-      "description": "If you are killed, you must immediately kill another player.",
-      "action_prompt": "Avenge yourself!"
+      "description": "When the Hunter dies (day or night), he immediately takes another player with him in death.",
+      "action_prompt": "The Hunter has just been eliminated! He must choose someone to shoot."
     },
-    "corbeau": {
-      "name": "Raven",
-      "description": "Each night, you mark a player. They will have two votes against them.",
-      "action_prompt": "Mark a player."
+    "little_girl": {
+      "name": "Little Girl",
+      "description": "The Little Girl can spy on the Werewolves at night by half-opening her eyes. If caught, she dies in their place.",
+      "action_prompt": "The Little Girl can spy during the Wolves phase."
     },
-    "voleur": {
-      "name": "Thief",
-      "description": "On the first night, you can swap your card with one of the spare cards.",
-      "action_prompt": "Swap your card?"
+    "salvateur": {
+      "name": "Savior",
+      "description": "Every night, the Savior protects a player from the Wolves. Cannot protect the same person two nights in a row.",
+      "action_prompt": "Savior: choose a player to protect tonight (no repetition)."
     },
-    "joueur_de_flute": {
-      "name": "Piper",
-      "description": "You win alone if all living players except you are charmed.",
-      "action_prompt": "Charm two players."
+    "idiot_du_village": {
+      "name": "Village Idiot",
+      "description": "If voted for elimination, the Village Idiot reveals his card and survives — but loses his right to vote for the rest of the game.",
+      "action_prompt": "The Village Idiot has no night action."
     },
     "ancien": {
       "name": "Elder",
-      "description": "You survive the first Werewolf attack. If the village kills you, all Villagers lose their powers.",
-      "action_prompt": "Sleeps peacefully."
+      "description": "The Elder survives the Wolves' first attack. If killed by the village vote, all Villagers lose their special powers.",
+      "action_prompt": "The Elder has no night action. He resists the first Wolf attack."
     },
-    "idiot": {
-      "name": "Village Idiot",
-      "description": "If the village votes against you, you reveal your card and survive, but lose your right to vote.",
-      "action_prompt": "Sleeps peacefully."
+    "voleur": {
+      "name": "Thief",
+      "description": "On the first night, two extra cards are placed. The Thief can swap his card with one of them, recalculating his place in the night queue.",
+      "action_prompt": "Thief: choose one of the two extra cards to take."
     },
-    "bouc": {
+    "fox": {
+      "name": "Fox",
+      "description": "Every night, the Fox sniffs a group of 3 adjacent players. If a Wolf is present, he keeps his power; otherwise he loses it.",
+      "action_prompt": "Fox: choose a player. His neighbors will be sniffed for Wolves."
+    },
+    "bear_tamer": {
+      "name": "Bear Tamer",
+      "description": "Every morning, if a Werewolf is sitting next to the Bear Tamer, the bear growls (the Master announces it).",
+      "action_prompt": "Check if a Wolf is sitting next to the Bear Tamer."
+    },
+    "stuttering_judge": {
+      "name": "Stuttering Judge",
+      "description": "Once per game, the Stuttering Judge can secretly signal the Master to organize a second vote immediately after the first.",
+      "action_prompt": "The Stuttering Judge has no night action."
+    },
+    "knight": {
+      "name": "Knight with the Rusty Sword",
+      "description": "If the Knight is eliminated by the Wolves, the first Wolf to his left is also killed by the rusty sword.",
+      "action_prompt": "The Knight has no night action."
+    },
+    "two_sisters": {
+      "name": "Two Sisters",
+      "description": "The Two Sisters wake up the first night and recognize each other. They can communicate secretly.",
+      "action_prompt": "Two Sisters: silently recognize each other."
+    },
+    "three_brothers": {
+      "name": "Three Brothers",
+      "description": "The Three Brothers wake up and recognize each other. They share information silently.",
+      "action_prompt": "Three Brothers: silently recognize each other."
+    },
+    "wild_child": {
+      "name": "Wild Child",
+      "description": "On the first night, the Wild Child chooses a model. If the model dies, the Wild Child becomes a Werewolf.",
+      "action_prompt": "Wild Child: choose your model."
+    },
+    "wolfhound": {
+      "name": "Wolfhound",
+      "description": "On the first night, the Wolfhound chooses to be a Villager or a Werewolf for the rest of the game.",
+      "action_prompt": "Wolfhound: choose your side — Villager or Werewolf?"
+    },
+    "bouc_emissaire": {
       "name": "Scapegoat",
-      "description": "In case of a tie vote, you are eliminated instead.",
-      "action_prompt": "Sleeps peacefully."
+      "description": "In case of a tie during the vote, the Scapegoat is eliminated instead. Before dying, he designates who can vote on the next turn.",
+      "action_prompt": "The Scapegoat has no night action."
     },
-    "fille": {
-      "name": "Little Girl",
-      "description": "You can secretly spy on the Werewolves. Don't get caught!",
-      "action_prompt": "Sleeps peacefully."
+    "devoted_servant": {
+      "name": "Devoted Servant",
+      "description": "When the Devoted Servant finds herself near a player eliminated by vote, she can secretly take his role card.",
+      "action_prompt": "The Devoted Servant has no night action."
+    },
+    "gypsy": {
+      "name": "Gypsy",
+      "description": "Every night, the Gypsy asks the spirits a yes/no question (the Master answers).",
+      "action_prompt": "Gypsy: ask the spirits a yes/no question."
+    },
+    "corbeau": {
+      "name": "Raven",
+      "description": "Every night, the Raven secretly designates a player to the Master. This player receives +2 votes during the next village vote.",
+      "action_prompt": "Raven: choose a player to mark (+2 votes tomorrow). Keep this secret."
+    },
+    "joueur_de_flute": {
+      "name": "Flute Player",
+      "description": "Every night, the Flute Player charms 2 players (instead of killing them). Wins when all living players are charmed.",
+      "action_prompt": "Flute Player: choose 2 players to charm."
+    },
+    "angel": {
+      "name": "Angel",
+      "description": "The Angel wins immediately if eliminated on the first day or first night vote. Otherwise, becomes an ordinary Villager.",
+      "action_prompt": "The Angel has no night action."
+    },
+    "cupids_lover": {
+      "name": "Villager (Lover)",
+      "description": "An ordinary villager bound by Cupid. If the other Lover dies, this player dies too.",
+      "action_prompt": "No special action."
+    },
+    "villager": {
+      "name": "Villager",
+      "description": "A simple villager with no special power. Uses logic and persuasion to identify the Werewolves.",
+      "action_prompt": "The Villager has no night action."
     }
   },
   "night_summary": {
@@ -162,7 +222,9 @@
     "assign_roles": "Assign Roles ({count})",
     "need_roles": "Assign Roles (Need 4+)",
     "no_players": "No players",
-    "add_min_4": "Add at least 4 players to start"
+    "add_min_4": "Add at least 4 players to start",
+    "add_5": "+5 Players",
+    "add_10": "+10 Players"
   },
   "roles_setup": {
     "title": "Select Roles",
@@ -267,7 +329,8 @@
     "role_hidden": "Role hidden",
     "signal_suicide": "Signal Suicide",
     "suicide_title": "Who committed suicide?",
-    "suicide_confirm": "Eliminate {name} and end the day?"
+    "suicide_confirm": "Eliminate {name} and end the day?",
+    "suicide_log": "{name} has committed suicide."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -330,7 +393,10 @@
     "stat_dashboard": "Dashboard",
     "stat_dashboard_desc": "Full game state at a glance",
     "stat_victory": "Victory",
-    "stat_victory_desc": "Auto-detect win conditions"
+    "stat_victory_desc": "Auto-detect win conditions",
+    "join_multiplayer": "Join Game",
+    "join_multiplayer_desc": "Local multiplayer via WiFi/Hotspot",
+    "features_title": "Features"
   },
   "common": {
     "continue": "Continue",
@@ -346,5 +412,95 @@
     "players": "Players",
     "role": "Role",
     "roles": "Roles"
+  },
+  "tabs": {
+    "play": "Play",
+    "history": "History",
+    "rules": "Rules",
+    "settings": "Settings"
+  },
+  "history": {
+    "ww_win": "Werewolves won",
+    "village_win": "Village won",
+    "turns": "turns",
+    "duration": "Duration",
+    "survivors": "Survivors",
+    "mayor": "Mayor",
+    "archives": "ARCHIVES",
+    "title": "History",
+    "games_played_zero": "0 games played",
+    "games_played_one": "1 game played",
+    "games_played_other": "{count} games played",
+    "empty_title": "No games",
+    "empty_desc": "Finish a game and it will appear here for your records."
+  },
+  "rules": {
+    "faction_village": "Village",
+    "faction_wolves": "Wolves",
+    "faction_solo": "Solo",
+    "faction_all": "All",
+    "wake_order": "Wakes #{order}",
+    "encyclopedia": "ENCYCLOPEDIA",
+    "title": "Rules",
+    "roles_available": "{count} roles available",
+    "search_placeholder": "Search for a role...",
+    "empty_title": "No role found",
+    "empty_desc": "Try modifying your search or filters."
+  },
+  "game_mode": {
+    "title": "Game Mode",
+    "subtitle": "Choose before setting up",
+    "question": "How are you playing tonight?",
+    "physical_title": "Physical Cards",
+    "physical_subtitle": "Classic tournament",
+    "physical_desc": "Use real Werewolf cards. The app manages the night, votes, and history — players hold their cards.",
+    "digital_title": "All Digital",
+    "digital_subtitle": "Full mode",
+    "digital_desc": "The app manages everything — role assignment, night queue, votes, scores. Perfect without physical cards.",
+    "multi_title": "Local Multiplayer",
+    "multi_subtitle": "Each player on their phone",
+    "multi_desc": "Create a WiFi/Hotspot room. Players join with a code and receive their role directly on their phone.",
+    "continue": "Continue — ",
+    "select_mode": "Select a mode"
+  },
+  "multiplayer": {
+    "share_invite": "Join my Loup Garou game!\nCode: {code}\nIP: {ip}:8888",
+    "host_title": "Host Game",
+    "host_waiting": "Waiting for players...",
+    "room_code_label": "Room Code",
+    "share": "Share",
+    "connected_players": "Connected Players",
+    "empty_title": "No Players Yet",
+    "empty_desc": "Share the room code or your IP address with friends so they can join.",
+    "start_game": "Start Game ({count})",
+    "not_enough_players": "Not Enough Players",
+    "need_min_4": "You need at least 4 players to start a game.",
+    "join_title": "Join Game",
+    "join_subtitle": "Enter code to enter the lobby",
+    "code_placeholder": "e.g. 192.168.1.5 or code",
+    "your_name_label": "Your Name",
+    "name_placeholder": "Enter your name...",
+    "info_desc": "Make sure you are on the same Wi-Fi network or hotspot as the host.",
+    "connecting": "Connecting...",
+    "join_btn": "Join Game",
+    "err_enter_code": "Please enter a room code.",
+    "err_enter_name": "Please enter your name.",
+    "err_connection": "Failed to connect to the host. Check the code and your connection.",
+    "alert_kicked": "Kicked",
+    "alert_kicked_desc": "You were kicked from the room by the host.",
+    "alert_closed": "Room Closed",
+    "alert_closed_desc": "The host closed the game room.",
+    "game_room_title": "Game Room",
+    "waiting_leader": "Waiting for host to start...",
+    "in_room_title": "You are in!",
+    "in_room_desc": "Wait for the host to assign roles and start the game.",
+    "players_connected": "{count} players connected",
+    "leave_room": "Leave Room",
+    "role_waiting": "Waiting for role...",
+    "faction_wolf": "WEREWOLF",
+    "faction_solo": "SOLO",
+    "faction_village": "VILLAGE",
+    "your_role_label": "{name}'s Role",
+    "warning_secret": "Keep your role secret! Do not show this screen to anyone."
   }
 }

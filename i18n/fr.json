@@ -1,14 +1,9 @@
 {
   "roles": {
-    "villager": {
-      "name": "Simple Villageois",
-      "description": "Vous êtes un simple villageois. Votre seule arme est votre intuition.",
-      "action_prompt": "Dort paisiblement."
-    },
     "werewolf": {
       "name": "Loup-Garou",
-      "description": "Vous dévorez un villageois chaque nuit avec votre meute.",
-      "action_prompt": "Choisissez une victime."
+      "description": "Chaque nuit, les Loups-Garous se réveillent ensemble et choisissent une victime à dévorer. Ils doivent rester cachés le jour.",
+      "action_prompt": "Loups-Garous : choisissez une victime à éliminer cette nuit."
     },
     "alpha_werewolf": {
       "name": "Alpha Loup-Garou",
@@ -20,6 +15,21 @@
       "description": "Après la phase Loups, le Loup Voyant peut investiguer un joueur pour connaître son rôle.",
       "action_prompt": "Loup Voyant : choisissez un joueur à investiguer."
     },
+    "loup_blanc": {
+      "name": "Loup Blanc",
+      "description": "Une nuit sur deux, le Loup Blanc se réveille seul et peut éliminer un autre Loup-Garou. Gagne en étant le dernier survivant.",
+      "action_prompt": "Loup Blanc : choisissez optionnellement un Loup à éliminer (nuits paires seulement)."
+    },
+    "loup_noir": {
+      "name": "Loup Noir",
+      "description": "Chaque nuit, après le choix de la victime par les Loups, le Loup Noir peut infecter cette victime au lieu de la tuer. La victime infectée rejoint secrètement le camp des Loups.",
+      "action_prompt": "Loup Noir : la victime est désignée. Infecter plutôt que tuer ? (la victime reste en vie mais rejoint les Loups)"
+    },
+    "grand_mechant_loup": {
+      "name": "Grand Méchant Loup",
+      "description": "Tant qu'aucun Loup n'est mort, le Grand Méchant Loup peut choisir une deuxième victime chaque nuit. S'il meurt ou qu'un Loup meurt, ce pouvoir disparaît.",
+      "action_prompt": "Grand Méchant Loup : choisissez une DEUXIÈME victime (en plus de celle des Loups)."
+    },
     "wolf_cub": {
       "name": "Louveteau",
       "description": "Un jeune loup. Si le Louveteau est tué, les Loups font deux victimes la nuit suivante.",
@@ -27,78 +37,128 @@
     },
     "seer": {
       "name": "Voyante",
-      "description": "Chaque nuit, vous découvrez la véritable identité d'un joueur.",
-      "action_prompt": "Choisissez un joueur à sonder."
+      "description": "Chaque nuit, la Voyante peut regarder la carte d'un joueur pour connaître sa faction.",
+      "action_prompt": "Voyante : choisissez un joueur à investiguer (faction révélée)."
     },
     "witch": {
       "name": "Sorcière",
-      "description": "Vous possédez une potion de guérison et une potion de poison.",
-      "action_prompt": "Utiliser vos potions ?"
+      "description": "La Sorcière dispose d'une potion de vie et d'une potion de mort. Chaque potion est utilisable une seule fois (configurable).",
+      "action_prompt": "Sorcière : la victime est révélée. Utiliser la potion de vie ? Utiliser la potion de mort sur quelqu'un ?"
     },
-    "savior": {
-      "name": "Salvateur",
-      "description": "Chaque nuit, vous pouvez protéger un joueur des Loups-Garous.",
-      "action_prompt": "Protégez un joueur."
-    },
-    "loup_noir": {
-      "name": "Loup Noir",
-      "description": "Une fois par partie, vous pouvez infecter la victime pour la transformer en Loup-Garou.",
-      "action_prompt": "Infecter la victime ?"
-    },
-    "loup_blanc": {
-      "name": "Loup Blanc",
-      "description": "Vous gagnez seul. Une nuit sur deux, vous pouvez dévorer un Loup-Garou.",
-      "action_prompt": "Dévorer un Loup-Garou ?"
-    },
-    "grand_mechant_loup": {
-      "name": "Grand Méchant Loup",
-      "description": "Tant qu'aucun Loup-Garou n'est mort, vous pouvez dévorer une seconde victime.",
-      "action_prompt": "Dévorer une seconde victime ?"
-    },
-    "cupidon": {
+    "cupid": {
       "name": "Cupidon",
-      "description": "La première nuit, vous choisissez deux joueurs pour être amoureux.",
-      "action_prompt": "Choisissez les amoureux."
+      "description": "La première nuit uniquement, Cupidon lie deux joueurs en Amoureux. Si l'un meurt, l'autre meurt de chagrin.",
+      "action_prompt": "Cupidon : choisissez deux joueurs à lier comme Amoureux."
     },
-    "chasseur": {
+    "hunter": {
       "name": "Chasseur",
-      "description": "Si vous êtes tué, vous devez immédiatement tuer un autre joueur.",
-      "action_prompt": "Vengez-vous !"
+      "description": "Quand le Chasseur meurt (jour ou nuit), il entraîne immédiatement un autre joueur dans la mort.",
+      "action_prompt": "Le Chasseur vient d'être éliminé ! Il doit choisir quelqu'un à abattre."
     },
-    "corbeau": {
-      "name": "Corbeau",
-      "description": "Chaque nuit, vous désignez un joueur. Il aura deux voix contre lui.",
-      "action_prompt": "Désignez un joueur."
+    "little_girl": {
+      "name": "Petite Fille",
+      "description": "La Petite Fille peut espionner les Loups-Garous la nuit en entrouvrant les yeux. Si elle est prise, elle meurt à leur place.",
+      "action_prompt": "La Petite Fille peut espionner pendant la phase Loups."
     },
-    "voleur": {
-      "name": "Voleur",
-      "description": "La première nuit, vous pouvez échanger votre carte avec l'une des cartes non distribuées.",
-      "action_prompt": "Échanger votre carte ?"
+    "salvateur": {
+      "name": "Salvateur",
+      "description": "Chaque nuit, le Salvateur protège un joueur contre les Loups. Il ne peut pas protéger la même personne deux nuits de suite.",
+      "action_prompt": "Salvateur : choisissez un joueur à protéger cette nuit (répétition interdite)."
     },
-    "joueur_de_flute": {
-      "name": "Joueur de Flûte",
-      "description": "Vous gagnez seul si tous les autres joueurs vivants sont charmés.",
-      "action_prompt": "Charmez deux joueurs."
+    "idiot_du_village": {
+      "name": "Idiot du Village",
+      "description": "S'il est voté pour l'élimination, l'Idiot du Village révèle sa carte et survit — mais perd son droit de vote pour le reste de la partie.",
+      "action_prompt": "L'Idiot du Village n'a pas d'action nocturne."
     },
     "ancien": {
       "name": "Ancien",
-      "description": "Vous survivez à la première attaque des Loups. Si le village vous tue, tous les villageois perdent leurs pouvoirs.",
-      "action_prompt": "Dort paisiblement."
+      "description": "L'Ancien survit à la première attaque des Loups. S'il est tué par le vote du village, tous les Villageois perdent leurs pouvoirs spéciaux.",
+      "action_prompt": "L'Ancien n'a pas d'action nocturne. Il résiste à la première attaque de Loup."
     },
-    "idiot": {
-      "name": "Idiot du Village",
-      "description": "Si le village vote contre vous, vous révélez votre carte et survivez, mais perdez le droit de vote.",
-      "action_prompt": "Dort paisiblement."
+    "voleur": {
+      "name": "Voleur",
+      "description": "La première nuit, deux cartes supplémentaires sont posées. Le Voleur peut échanger sa carte avec l'une d'elles, recalculant sa place dans la file de nuit.",
+      "action_prompt": "Voleur : choisissez une des deux cartes supplémentaires à prendre."
     },
-    "bouc": {
+    "fox": {
+      "name": "Renard",
+      "description": "Chaque nuit, le Renard renifle un groupe de 3 joueurs adjacents. Si un Loup est présent, il conserve son pouvoir ; sinon il le perd.",
+      "action_prompt": "Renard : choisissez un joueur. Ses voisins seront reniflés à la recherche de Loups."
+    },
+    "bear_tamer": {
+      "name": "Montreur d'Ours",
+      "description": "Chaque matin, si un Loup-Garou est assis à côté du Montreur d'Ours, l'ours grogne (le Meneur l'annonce).",
+      "action_prompt": "Vérifiez si un Loup est assis à côté du Montreur d'Ours."
+    },
+    "stuttering_judge": {
+      "name": "Juge Bègue",
+      "description": "Une fois par partie, le Juge Bègue peut signaler secrètement au Meneur d'organiser un second vote immédiatement après le premier.",
+      "action_prompt": "Le Juge Bègue n'a pas d'action nocturne."
+    },
+    "knight": {
+      "name": "Chevalier à l'Épée Rouillée",
+      "description": "Si le Chevalier est éliminé par les Loups, le premier Loup à sa gauche est également tué par l'épée rouillée.",
+      "action_prompt": "Le Chevalier n'a pas d'action nocturne."
+    },
+    "two_sisters": {
+      "name": "Les Deux Sœurs",
+      "description": "Les Deux Sœurs se réveillent la première nuit et se reconnaissent. Elles peuvent communiquer secrètement.",
+      "action_prompt": "Les Deux Sœurs : se reconnaître silencieusement."
+    },
+    "three_brothers": {
+      "name": "Les Trois Frères",
+      "description": "Les Trois Frères se réveillent et se reconnaissent. Ils partagent des informations silencieusement.",
+      "action_prompt": "Les Trois Frères : se reconnaître silencieusement."
+    },
+    "wild_child": {
+      "name": "Enfant Sauvage",
+      "description": "La première nuit, l'Enfant Sauvage choisit un modèle. Si le modèle meurt, l'Enfant Sauvage devient Loup-Garou.",
+      "action_prompt": "Enfant Sauvage : choisissez votre modèle."
+    },
+    "wolfhound": {
+      "name": "Chien-Loup",
+      "description": "La première nuit, le Chien-Loup choisit d'être un Villageois ou un Loup-Garou pour le reste de la partie.",
+      "action_prompt": "Chien-Loup : choisissez votre camp — Villageois ou Loup-Garou ?"
+    },
+    "bouc_emissaire": {
       "name": "Bouc Émissaire",
-      "description": "En cas d'égalité lors des votes, vous êtes éliminé à la place des accusés.",
-      "action_prompt": "Dort paisiblement."
+      "description": "En cas d'égalité lors du vote, le Bouc Émissaire est éliminé à la place. Avant de mourir, il désigne qui pourra voter au prochain tour.",
+      "action_prompt": "Le Bouc Émissaire n'a pas d'action nocturne."
     },
-    "fille": {
-      "name": "Petite Fille",
-      "description": "Vous pouvez espionner secrètement les Loups-Garous. Ne vous faites pas prendre !",
-      "action_prompt": "Dort paisiblement."
+    "devoted_servant": {
+      "name": "Servante Dévouée",
+      "description": "Quand la Servante Dévouée se retrouve près d'un joueur éliminé par vote, elle peut secrètement prendre sa carte de rôle.",
+      "action_prompt": "La Servante Dévouée n'a pas d'action nocturne."
+    },
+    "gypsy": {
+      "name": "Gitane",
+      "description": "Chaque nuit, la Gitane pose une question oui/non aux esprits (le Meneur répond).",
+      "action_prompt": "Gitane : posez une question oui/non aux esprits."
+    },
+    "corbeau": {
+      "name": "Corbeau",
+      "description": "Chaque nuit, le Corbeau désigne secrètement un joueur au Meneur. Ce joueur reçoit +2 votes lors du prochain vote du village.",
+      "action_prompt": "Corbeau : choisissez un joueur à marquer (+2 votes demain). Gardez cela secret."
+    },
+    "joueur_de_flute": {
+      "name": "Joueur de Flûte",
+      "description": "Chaque nuit, le Joueur de Flûte envoûte 2 joueurs (au lieu de les tuer). Il gagne quand tous les joueurs encore en vie sont envoûtés.",
+      "action_prompt": "Joueur de Flûte : choisissez 2 joueurs à envoûter."
+    },
+    "angel": {
+      "name": "Ange",
+      "description": "L'Ange gagne immédiatement s'il est éliminé lors du premier jour ou du premier vote nocturne. Sinon, il devient un Villageois ordinaire.",
+      "action_prompt": "L'Ange n'a pas d'action nocturne."
+    },
+    "cupids_lover": {
+      "name": "Villageois (Amoureux)",
+      "description": "Un villageois ordinaire lié par Cupidon. Si l'autre Amoureux meurt, ce joueur meurt aussi.",
+      "action_prompt": "Pas d'action spéciale."
+    },
+    "villager": {
+      "name": "Villageois",
+      "description": "Un simple villageois sans pouvoir spécial. Utilise la logique et la persuasion pour identifier les Loups-Garous.",
+      "action_prompt": "Le Villageois n'a pas d'action nocturne."
     }
   },
   "night_summary": {
@@ -162,7 +222,9 @@
     "assign_roles": "Attribuer les Rôles ({count})",
     "need_roles": "Attribuer Rôles (Min 4)",
     "no_players": "Aucun joueur",
-    "add_min_4": "Ajoutez au moins 4 joueurs pour commencer"
+    "add_min_4": "Ajoutez au moins 4 joueurs pour commencer",
+    "add_5": "+5 Joueurs",
+    "add_10": "+10 Joueurs"
   },
   "roles_setup": {
     "title": "Sélectionner les Rôles",
@@ -267,7 +329,8 @@
     "role_hidden": "Rôle masqué",
     "signal_suicide": "Signaler un suicide",
     "suicide_title": "Qui a commis un suicide ?",
-    "suicide_confirm": "Éliminer {name} et mettre fin à la journée ?"
+    "suicide_confirm": "Éliminer {name} et mettre fin à la journée ?",
+    "suicide_log": "{name} a commis un suicide."
   },
   "dashboard": {
     "title": "Tableau de Bord",
@@ -330,7 +393,10 @@
     "stat_dashboard": "Tableau de Bord",
     "stat_dashboard_desc": "L'état du jeu en un clin d'œil",
     "stat_victory": "Victoire",
-    "stat_victory_desc": "Détection auto des conditions de victoire"
+    "stat_victory_desc": "Détection auto des conditions de victoire",
+    "join_multiplayer": "Rejoindre une partie",
+    "join_multiplayer_desc": "Multijoueur local via WiFi/Hotspot",
+    "features_title": "Fonctionnalités"
   },
   "common": {
     "continue": "Continuer",
@@ -346,5 +412,95 @@
     "players": "Joueurs",
     "role": "Rôle",
     "roles": "Rôles"
+  },
+  "tabs": {
+    "play": "Jouer",
+    "history": "Historique",
+    "rules": "Règles",
+    "settings": "Paramètres"
+  },
+  "history": {
+    "ww_win": "Les Loups-Garous ont gagné",
+    "village_win": "Le Village a gagné",
+    "turns": "tours",
+    "duration": "Durée",
+    "survivors": "Survivants",
+    "mayor": "Maire",
+    "archives": "ARCHIVES",
+    "title": "Historique",
+    "games_played_zero": "0 partie jouée",
+    "games_played_one": "1 partie jouée",
+    "games_played_other": "{count} parties jouées",
+    "empty_title": "Aucune partie",
+    "empty_desc": "Terminez une partie et elle apparaîtra ici pour vos archives."
+  },
+  "rules": {
+    "faction_village": "Village",
+    "faction_wolves": "Loups",
+    "faction_solo": "Solo",
+    "faction_all": "Tous",
+    "wake_order": "Réveil #{order}",
+    "encyclopedia": "ENCYCLOPEDIA",
+    "title": "Règles",
+    "roles_available": "{count} rôles disponibles",
+    "search_placeholder": "Rechercher un rôle...",
+    "empty_title": "Aucun rôle trouvé",
+    "empty_desc": "Essayez de modifier votre recherche ou vos filtres."
+  },
+  "game_mode": {
+    "title": "Mode de Jeu",
+    "subtitle": "Choisissez avant de configurer",
+    "question": "Comment jouez-vous ce soir ?",
+    "physical_title": "Cartes Physiques",
+    "physical_subtitle": "Tournoi classique",
+    "physical_desc": "Utilisez les vraies cartes Loup-Garou. L'app gère la nuit, les votes et l'historique — les joueurs tiennent leurs cartes.",
+    "digital_title": "Tout Numérique",
+    "digital_subtitle": "Mode complet",
+    "digital_desc": "L'app gère tout — attribution des rôles, file de nuit, votes, scores. Parfait sans cartes physiques.",
+    "multi_title": "Multijoueur Local",
+    "multi_subtitle": "Chaque joueur sur son téléphone",
+    "multi_desc": "Créez un salon WiFi/Hotspot. Les joueurs rejoignent avec un code et reçoivent leur rôle directement sur leur téléphone.",
+    "continue": "Continuer — ",
+    "select_mode": "Sélectionnez un mode"
+  },
+  "multiplayer": {
+    "share_invite": "Rejoins ma partie Loup Garou !\nCode: {code}\nIP: {ip}:8888",
+    "host_title": "Héberger une partie",
+    "host_waiting": "En attente de joueurs...",
+    "room_code_label": "Code du Salon",
+    "share": "Partager",
+    "connected_players": "Joueurs Connectés",
+    "empty_title": "Aucun joueur",
+    "empty_desc": "Partagez le code du salon ou votre adresse IP avec vos amis pour qu'ils puissent rejoindre.",
+    "start_game": "Commencer la partie ({count})",
+    "not_enough_players": "Pas assez de joueurs",
+    "need_min_4": "Vous avez besoin d'au moins 4 joueurs pour commencer.",
+    "join_title": "Rejoindre une partie",
+    "join_subtitle": "Entrez le code pour rejoindre le salon",
+    "code_placeholder": "ex: 192.168.1.5 ou code",
+    "your_name_label": "Votre Nom",
+    "name_placeholder": "Entrez votre nom...",
+    "info_desc": "Assurez-vous d'être sur le même réseau Wi-Fi ou partage de connexion que l'hôte.",
+    "connecting": "Connexion en cours...",
+    "join_btn": "Rejoindre",
+    "err_enter_code": "Veuillez entrer un code de salon.",
+    "err_enter_name": "Veuillez entrer votre nom.",
+    "err_connection": "Échec de la connexion à l'hôte. Vérifiez le code et votre connexion.",
+    "alert_kicked": "Exclu",
+    "alert_kicked_desc": "Vous avez été exclu du salon par l'hôte.",
+    "alert_closed": "Salon fermé",
+    "alert_closed_desc": "L'hôte a fermé le salon de jeu.",
+    "game_room_title": "Salon de jeu",
+    "waiting_leader": "En attente de l'hôte...",
+    "in_room_title": "Vous y êtes !",
+    "in_room_desc": "Attendez que l'hôte assigne les rôles et lance la partie.",
+    "players_connected": "{count} joueurs connectés",
+    "leave_room": "Quitter le salon",
+    "role_waiting": "En attente du rôle...",
+    "faction_wolf": "LOUP-GAROU",
+    "faction_solo": "SOLITAIRE",
+    "faction_village": "VILLAGE",
+    "your_role_label": "Rôle de {name}",
+    "warning_secret": "Gardez votre rôle secret ! Ne montrez cet écran à personne."
   }
 }
