@@ -1,5 +1,5 @@
-import React from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import { Modal, View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
@@ -25,15 +25,42 @@ export function ConfirmModal({
     onConfirm,
     onCancel,
 }: ConfirmModalProps) {
+    const slideAnim = useRef(new Animated.Value(300)).current;
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        if (visible) {
+            Animated.parallel([
+                Animated.timing(fadeAnim, {
+                    toValue: 1,
+                    duration: 200,
+                    useNativeDriver: true,
+                }),
+                Animated.spring(slideAnim, {
+                    toValue: 0,
+                    tension: 65,
+                    friction: 11,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        } else {
+            slideAnim.setValue(300);
+            fadeAnim.setValue(0);
+        }
+    }, [visible]);
+
     const handleConfirm = () => {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         onConfirm();
     };
 
     return (
-        <Modal visible={visible} transparent animationType="fade">
-            <View style={styles.overlay}>
-                <View style={styles.container}>
+        <Modal visible={visible} transparent animationType="none">
+            <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+                <Animated.View style={[styles.container, { transform: [{ translateY: slideAnim }] }]}>
+                    {/* Handle bar */}
+                    <View style={styles.handleBar} />
+
                     <View style={styles.iconRow}>
                         <View style={[styles.iconCircle, { backgroundColor: variant === 'danger' ? Colors.danger + '20' : Colors.primary + '20' }]}>
                             <Ionicons
@@ -59,8 +86,8 @@ export function ConfirmModal({
                             <Text style={styles.confirmText}>{confirmText}</Text>
                         </TouchableOpacity>
                     </View>
-                </View>
-            </View>
+                </Animated.View>
+            </Animated.View>
         </Modal>
     );
 }
@@ -69,19 +96,23 @@ const styles = StyleSheet.create({
     overlay: {
         flex: 1,
         backgroundColor: Colors.overlay,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: Spacing.xl,
+        justifyContent: 'flex-end',
     },
     container: {
         backgroundColor: Colors.surfaceElevated,
-        borderRadius: BorderRadius.xl,
-        borderWidth: 1,
-        borderColor: Colors.border,
+        borderTopLeftRadius: BorderRadius.xl,
+        borderTopRightRadius: BorderRadius.xl,
         padding: Spacing.lg,
-        width: '100%',
-        maxWidth: 340,
-        ...Shadow.md,
+        paddingBottom: Spacing.xxl,
+        ...Shadow.lg,
+    },
+    handleBar: {
+        width: 40,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: Colors.border,
+        alignSelf: 'center',
+        marginBottom: Spacing.lg,
     },
     iconRow: {
         alignItems: 'center',
@@ -114,8 +145,8 @@ const styles = StyleSheet.create({
     },
     cancelBtn: {
         flex: 1,
-        paddingVertical: Spacing.md,
-        borderRadius: BorderRadius.md,
+        paddingVertical: 14,
+        borderRadius: 14,
         backgroundColor: Colors.surfaceHighlight,
         alignItems: 'center',
     },
@@ -126,8 +157,8 @@ const styles = StyleSheet.create({
     },
     confirmBtn: {
         flex: 1,
-        paddingVertical: Spacing.md,
-        borderRadius: BorderRadius.md,
+        paddingVertical: 14,
+        borderRadius: 14,
         alignItems: 'center',
     },
     confirmText: {

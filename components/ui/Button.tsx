@@ -1,5 +1,5 @@
-import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator } from 'react-native';
+import React, { useRef } from 'react';
+import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator, Animated } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
 
@@ -26,6 +26,26 @@ export function Button({
     style,
     fullWidth = false,
 }: ButtonProps) {
+    const scaleAnim = useRef(new Animated.Value(1)).current;
+
+    const handlePressIn = () => {
+        Animated.spring(scaleAnim, {
+            toValue: 0.96,
+            useNativeDriver: true,
+            speed: 50,
+            bounciness: 4,
+        }).start();
+    };
+
+    const handlePressOut = () => {
+        Animated.spring(scaleAnim, {
+            toValue: 1,
+            useNativeDriver: true,
+            speed: 50,
+            bounciness: 4,
+        }).start();
+    };
+
     const handlePress = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
@@ -34,12 +54,12 @@ export function Button({
     const variantStyles: Record<string, ViewStyle> = {
         primary: {
             backgroundColor: Colors.primary,
-            ...Shadow.sm,
+            ...Shadow.primary,
         },
         secondary: {
-            backgroundColor: Colors.surfaceElevated,
-            borderWidth: 1,
-            borderColor: Colors.border,
+            backgroundColor: 'transparent',
+            borderWidth: 1.5,
+            borderColor: Colors.primary,
         },
         danger: {
             backgroundColor: Colors.danger,
@@ -50,53 +70,64 @@ export function Button({
         },
     };
 
+    const textVariantStyles: Record<string, TextStyle> = {
+        primary: { color: Colors.textPrimary },
+        secondary: { color: Colors.primary },
+        danger: { color: Colors.textPrimary },
+        ghost: { color: Colors.primaryLight },
+    };
+
     const sizeStyles: Record<string, { container: ViewStyle; text: TextStyle }> = {
         sm: {
             container: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md },
             text: { fontSize: FontSize.sm },
         },
         md: {
-            container: { paddingVertical: Spacing.md, paddingHorizontal: Spacing.lg },
+            container: { paddingVertical: 14, paddingHorizontal: Spacing.lg },
             text: { fontSize: FontSize.md },
         },
         lg: {
-            container: { paddingVertical: Spacing.lg, paddingHorizontal: Spacing.xl },
-            text: { fontSize: FontSize.lg },
+            container: { paddingVertical: 14, paddingHorizontal: Spacing.xl },
+            text: { fontSize: 16 },
         },
     };
 
     return (
-        <TouchableOpacity
-            onPress={handlePress}
-            disabled={disabled || loading}
-            activeOpacity={0.7}
-            style={[
-                styles.base,
-                variantStyles[variant],
-                sizeStyles[size].container,
-                fullWidth && styles.fullWidth,
-                disabled && styles.disabled,
-                style,
-            ]}
-        >
-            {loading ? (
-                <ActivityIndicator color={Colors.textPrimary} size="small" />
-            ) : (
-                <>
-                    {icon}
-                    <Text
-                        style={[
-                            styles.text,
-                            sizeStyles[size].text,
-                            variant === 'ghost' && { color: Colors.primaryLight },
-                            icon ? { marginLeft: Spacing.sm } : null,
-                        ]}
-                    >
-                        {title}
-                    </Text>
-                </>
-            )}
-        </TouchableOpacity>
+        <Animated.View style={{ transform: [{ scale: scaleAnim }], width: fullWidth ? '100%' : undefined }}>
+            <TouchableOpacity
+                onPress={handlePress}
+                onPressIn={handlePressIn}
+                onPressOut={handlePressOut}
+                disabled={disabled || loading}
+                activeOpacity={0.9}
+                style={[
+                    styles.base,
+                    variantStyles[variant],
+                    sizeStyles[size].container,
+                    fullWidth && styles.fullWidth,
+                    disabled && styles.disabled,
+                    style,
+                ]}
+            >
+                {loading ? (
+                    <ActivityIndicator color={Colors.textPrimary} size="small" />
+                ) : (
+                    <>
+                        {icon}
+                        <Text
+                            style={[
+                                styles.text,
+                                sizeStyles[size].text,
+                                textVariantStyles[variant],
+                                icon ? { marginLeft: Spacing.sm } : null,
+                            ]}
+                        >
+                            {title}
+                        </Text>
+                    </>
+                )}
+            </TouchableOpacity>
+        </Animated.View>
     );
 }
 
@@ -105,7 +136,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: BorderRadius.md,
+        borderRadius: 14,
     },
     fullWidth: {
         width: '100%',

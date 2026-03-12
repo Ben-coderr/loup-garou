@@ -14,7 +14,6 @@ export function Card({ children, style, elevated = false }: CardProps) {
             style={[
                 styles.container,
                 elevated && styles.elevated,
-                elevated && Shadow.md,
                 style,
             ]}
         >
@@ -30,6 +29,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.border,
         padding: Spacing.md,
+        ...Shadow.lg,
     },
     elevated: {
         backgroundColor: Colors.surfaceElevated,
