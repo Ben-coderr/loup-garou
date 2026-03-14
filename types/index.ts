@@ -6,7 +6,7 @@ export type Faction = 'werewolf' | 'villager' | 'solo';
 
 export type GamePhase = 'setup' | 'night' | 'day' | 'vote' | 'victory';
 
-export type Difficulty = 'beginner' | 'standard' | 'expert';
+export type Difficulty = 'beginner' | 'standard' | 'expert' | 'chaos';
 
 export type GameMode = 'physical' | 'digital' | 'multiplayer';
 

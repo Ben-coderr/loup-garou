@@ -16,7 +16,7 @@ export const ROLES: Role[] = [
         description: 'Chaque nuit, les Loups-Garous se réveillent ensemble et choisissent une victime à dévorer. Ils doivent rester cachés le jour.',
         actionPrompt: 'Loups-Garous : choisissez une victime à éliminer cette nuit.',
         icon: 'moon',
-        maxCount: 8,
+        maxCount: 15,
     },
     {
         id: 'alpha_werewolf',
@@ -372,7 +372,7 @@ export const ROLES: Role[] = [
         description: "Un simple villageois sans pouvoir spécial. Utilise la logique et la persuasion pour identifier les Loups-Garous.",
         actionPrompt: "Le Villageois n'a pas d'action nocturne.",
         icon: 'person',
-        maxCount: 20,
+        maxCount: 50,
     },
 ];
 
