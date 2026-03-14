@@ -224,7 +224,16 @@
     "no_players": "Aucun joueur",
     "add_min_4": "Ajoutez au moins 4 joueurs pour commencer",
     "add_5": "+5 Joueurs",
-    "add_10": "+10 Joueurs"
+    "add_10": "+10 Joueurs",
+    "usual_players": "Joueurs Habituels",
+    "save_usual": "Sauvegarder",
+    "add_all": "Ajouter tout",
+    "select_all": "Tout sélectionner",
+    "deselect_all": "Tout désélectionner",
+    "manage_usual": "Gérer les joueurs habituels",
+    "remove_usual": "Supprimer des habituels",
+    "no_usual_saved": "Aucun joueur habituel enregistré",
+    "usual_hint": "Appuyer pour ajouter · Long press pour supprimer"
   },
   "roles_setup": {
     "title": "Sélectionner les Rôles",
@@ -237,7 +246,8 @@
     "faction_solo": "Solitaire",
     "diff_beginner": "Débutant",
     "diff_standard": "Standard",
-    "diff_expert": "Expert"
+    "diff_expert": "Expert",
+    "diff_chaos": "Tous les Rôles"
   },
   "roles_assign": {
     "ready_title": "Rôles Attribués !",
@@ -253,7 +263,12 @@
     "peek_btn": "Voir mon Rôle",
     "hide_btn": "C'est compris, cacher la carte",
     "next_player": "C'est compris — Joueur Suivant",
-    "all_done": "C'est compris — Terminé !"
+    "all_done": "C'est compris — Terminé !",
+    "manual_title": "Attribution Manuelle",
+    "manual_desc": "Puisque vous jouez avec des cartes physiques, attribuez manuellement le rôle de chaque joueur dans l'application.",
+    "select_role_for": "Sélectionner le rôle de {name}",
+    "roles_pool": "Rôles Disponibles",
+    "all_assigned_phys": "Tous les rôles sont attribués ! Vous pouvez maintenant commencer la phase de nuit."
   },
   "night_screen": {
     "wolves_chose_victim": "Les Loups-Garous ont choisi leur victime.",
@@ -330,6 +345,8 @@
     "signal_suicide": "Signaler un suicide",
     "suicide_title": "Qui a commis un suicide ?",
     "suicide_confirm": "Éliminer {name} et mettre fin à la journée ?",
+    "suicide_confirm_multi": "Éliminer {count} joueurs et mettre fin à la journée ?",
+    "suicide_btn_confirm": "Confirmer {count} suicides",
     "suicide_log": "{name} a commis un suicide."
   },
   "dashboard": {
@@ -356,6 +373,9 @@
     "end_game_title": "Terminer la Partie ?",
     "end_game_msg": "Êtes-vous sûr de vouloir terminer cette partie ? Action irréversible.",
     "round": "{icon} Tour {round}",
+    "round_group": "Round {round}",
+    "show_round": "Afficher les détails",
+    "hide_round": "Masquer les détails",
     "no_events": "Aucun événement pour le moment",
     "villagers": "Villageois",
     "total_alive": "{total} en vie",
@@ -411,7 +431,9 @@
     "player": "Joueur",
     "players": "Joueurs",
     "role": "Rôle",
-    "roles": "Rôles"
+    "roles": "Rôles",
+    "remove": "Supprimer",
+    "tap_to_assign": "Appuyer pour attribuer"
   },
   "tabs": {
     "play": "Jouer",
@@ -502,5 +524,12 @@
     "faction_village": "VILLAGE",
     "your_role_label": "Rôle de {name}",
     "warning_secret": "Gardez votre rôle secret ! Ne montrez cet écran à personne."
+  },
+  "game_overlays": {
+    "eliminated_title": "Joueur Éliminé",
+    "eliminated_msg": "{name} est mort(e).",
+    "hunter_title": "Le Chasseur Tire !",
+    "hunter_msg": "{name} a été éliminé(e) et doit emporter quelqu'un dans sa tombe.",
+    "hunter_btn": "Abattre ce Joueur"
   }
 }

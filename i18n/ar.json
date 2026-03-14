@@ -224,7 +224,16 @@
     "no_players": "لا يوجد لاعبون",
     "add_min_4": "أضف ٤ لاعبين على الأقل للبدء",
     "add_5": "+5 لاعبين",
-    "add_10": "+10 لاعبين"
+    "add_10": "+10 لاعبين",
+    "usual_players": "اللاعبون المعتادون",
+    "save_usual": "حفظ في المعتاد",
+    "add_all": "إضافة الكل",
+    "select_all": "اختيار الكل",
+    "deselect_all": "إلغاء الكل",
+    "manage_usual": "إدارة اللاعبين المعتادين",
+    "remove_usual": "إزالة من المعتاد",
+    "no_usual_saved": "لا يوجد لاعبون معتادون محفوظون بعد",
+    "usual_hint": "انقر للإضافة · اضغط مطولاً للإزالة"
   },
   "roles_setup": {
     "title": "اختيار الأدوار",
@@ -237,7 +246,8 @@
     "faction_solo": "فردي",
     "diff_beginner": "مبتدئ",
     "diff_standard": "عادي",
-    "diff_expert": "خبير"
+    "diff_expert": "خبير",
+    "diff_chaos": "كل الأدوار"
   },
   "roles_assign": {
     "ready_title": "تم تعيين الأدوار!",
@@ -253,7 +263,12 @@
     "peek_btn": "كشف الدور",
     "hide_btn": "فهمت، إخفاء البطاقة",
     "next_player": "فهمت — اللاعب التالي",
-    "all_done": "فهمت — اكتمل التوزيع!"
+    "all_done": "فهمت — اكتمل التوزيع!",
+    "manual_title": "تعيين الأدوار يدوياً",
+    "manual_desc": "بما أنك تلعب ببطاقات حقيقية، قم بتعيين دور كل لاعب في التطبيق يدوياً.",
+    "select_role_for": "اختر دور {name}",
+    "roles_pool": "الأدوار المتاحة",
+    "all_assigned_phys": "تم تعيين جميع الأدوار! يمكنك الآن بدء مرحلة الليل."
   },
   "night_screen": {
     "wolves_chose_victim": "اختار المستذئبون ضحيتهم.",
@@ -329,7 +344,9 @@
     "role_hidden": "الدور مخفي",
     "signal_suicide": "الإبلاغ عن انتحار",
     "suicide_title": "من انتحر؟",
-    "suicide_confirm": "تصفية {name} وإنهاء اليوم؟",
+    "suicide_confirm": "إقصاء {name} وإنهاء اليوم؟",
+    "suicide_confirm_multi": "إقصاء {count} لاعبين وإنهاء اليوم؟",
+    "suicide_btn_confirm": "تأكيد انتحار {count} لاعبين",
     "suicide_log": "{name} أقدم على الانتحار."
   },
   "dashboard": {
@@ -356,6 +373,9 @@
     "end_game_title": "إنهاء اللعبة؟",
     "end_game_msg": "هل أنت متأكد أنك تريد إنهاء هذه اللعبة؟ لا يمكن التراجع عن هذا الإجراء.",
     "round": "{icon} الجولة {round}",
+    "round_group": "الجولة {round}",
+    "show_round": "عرض التفاصيل",
+    "hide_round": "إخفاء التفاصيل",
     "no_events": "لا توجد أحداث بعد",
     "villagers": "قرويون",
     "total_alive": "{total} أحياء",
@@ -412,7 +432,8 @@
     "players": "لاعبين",
     "role": "دور",
     "roles": "أدوار",
-    "new": "جديد"
+    "remove": "إزالة",
+    "tap_to_assign": "انقر للتعيين"
   },
   "tabs": {
     "play": "العب",
@@ -503,5 +524,12 @@
     "faction_village": "القرية",
     "your_role_label": "دور {name}",
     "warning_secret": "أبقِ دورك سراً! لا تُظهر هذه الشاشة لأي شخص."
+  },
+  "game_overlays": {
+    "eliminated_title": "تم إقصاء اللاعب",
+    "eliminated_msg": "{name} فارق الحياة.",
+    "hunter_title": "الصياد يطلق النار!",
+    "hunter_msg": "تم إقصاء {name} ويجب عليه أخذ شخص معه إلى القبر.",
+    "hunter_btn": "أطلق النار على هذا اللاعب"
   }
 }

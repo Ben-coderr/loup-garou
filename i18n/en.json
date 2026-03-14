@@ -224,7 +224,16 @@
     "no_players": "No players",
     "add_min_4": "Add at least 4 players to start",
     "add_5": "+5 Players",
-    "add_10": "+10 Players"
+    "add_10": "+10 Players",
+    "usual_players": "Usual Players",
+    "save_usual": "Save to Usual",
+    "add_all": "Add All",
+    "select_all": "Select All",
+    "deselect_all": "Deselect All",
+    "manage_usual": "Manage Usual Players",
+    "remove_usual": "Remove from Usual",
+    "no_usual_saved": "No usual players saved yet",
+    "usual_hint": "Tap to add · Long press to remove"
   },
   "roles_setup": {
     "title": "Select Roles",
@@ -237,7 +246,8 @@
     "faction_solo": "Solo",
     "diff_beginner": "Beginner",
     "diff_standard": "Standard",
-    "diff_expert": "Expert"
+    "diff_expert": "Expert",
+    "diff_chaos": "All Roles"
   },
   "roles_assign": {
     "ready_title": "Roles Assigned!",
@@ -253,7 +263,12 @@
     "peek_btn": "Peek at Role",
     "hide_btn": "Got it, hide card",
     "next_player": "Got it — Next Player",
-    "all_done": "Got it — All Done!"
+    "all_done": "Got it — All Done!",
+    "manual_title": "Manual Role Assignment",
+    "manual_desc": "Since you are playing with physical cards, manually assign each player's role in the app.",
+    "select_role_for": "Select role for {name}",
+    "roles_pool": "Available Roles",
+    "all_assigned_phys": "All roles assigned! You can now start the night phase."
   },
   "night_screen": {
     "wolves_chose_victim": "Werewolves chose their victim.",
@@ -330,6 +345,8 @@
     "signal_suicide": "Signal Suicide",
     "suicide_title": "Who committed suicide?",
     "suicide_confirm": "Eliminate {name} and end the day?",
+    "suicide_confirm_multi": "Eliminate {count} players and end the day?",
+    "suicide_btn_confirm": "Confirm {count} Suicides",
     "suicide_log": "{name} has committed suicide."
   },
   "dashboard": {
@@ -356,6 +373,9 @@
     "end_game_title": "End Game?",
     "end_game_msg": "Are you sure you want to end this game? This cannot be undone.",
     "round": "{icon} Round {round}",
+    "round_group": "Round {round}",
+    "show_round": "Show Details",
+    "hide_round": "Hide Details",
     "no_events": "No events yet",
     "villagers": "Villagers",
     "total_alive": "{total} alive",
@@ -411,7 +431,9 @@
     "player": "Player",
     "players": "Players",
     "role": "Role",
-    "roles": "Roles"
+    "roles": "Roles",
+    "remove": "Remove",
+    "tap_to_assign": "Tap to assign"
   },
   "tabs": {
     "play": "Play",
@@ -502,5 +524,12 @@
     "faction_village": "VILLAGE",
     "your_role_label": "{name}'s Role",
     "warning_secret": "Keep your role secret! Do not show this screen to anyone."
+  },
+  "game_overlays": {
+    "eliminated_title": "Player Eliminated",
+    "eliminated_msg": "{name} is dead.",
+    "hunter_title": "The Hunter Shoots!",
+    "hunter_msg": "{name} was eliminated and must take someone to the grave.",
+    "hunter_btn": "Shoot this Player"
   }
 }
