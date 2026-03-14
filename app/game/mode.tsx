@@ -49,7 +49,7 @@ const MODES: {
 export default function GameModeScreen() {
     const router = useRouter();
     const { t, isRTL } = useTranslation();
-    const { setGameMode, resetGame } = useGameStore();
+    const { setGameMode, resetGame, gameMode } = useGameStore();
     const { defaultGameMode } = useSettingsStore();
 
     const [selected, setSelected] = React.useState<GameMode | null>(defaultGameMode);
@@ -86,8 +86,12 @@ export default function GameModeScreen() {
             return;
         }
 
-        resetGame();
-        setGameMode(selected);
+        // Only reset if changing mode, to preserve player list if just backtracking
+        if (gameMode !== selected) {
+            resetGame();
+            setGameMode(selected);
+        }
+        
         router.push('/game/setup');
     };
 
