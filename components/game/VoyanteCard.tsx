@@ -1,65 +1,37 @@
 import { ThemedText as Text } from '../ui/ThemedText';
 import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { Player } from '../../types';
 import { ROLE_MAP } from '../../data/roles';
 import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 import * as Haptics from 'expo-haptics';
+import { getRoleImage } from '../../constants/roleImages';
 
 interface VoyanteCardProps {
     player: Player;
     roleId?: string;
-    isFlipped: boolean;
-    isDisabled: boolean;
+    isFlipped?: boolean; 
+    isSelected?: boolean;
+    isDisabled?: boolean;
+    wasInspected?: boolean;
+    isSeerCard?: boolean;
     onFlip: () => void;
 }
 
-export function VoyanteCard({ player, roleId, isFlipped, isDisabled, onFlip }: VoyanteCardProps) {
+export function VoyanteCard({ player, roleId, isSelected, isDisabled, wasInspected, isSeerCard, onFlip }: VoyanteCardProps) {
     const { t } = useTranslation();
-    const flipAnim = useRef(new Animated.Value(isFlipped ? 180 : 0)).current;
-
-    useEffect(() => {
-        if (isFlipped) {
-            Animated.spring(flipAnim, {
-                toValue: 180,
-                friction: 8,
-                tension: 40,
-                useNativeDriver: true,
-            }).start();
-        } else {
-            flipAnim.setValue(0);
-        }
-    }, [isFlipped, flipAnim]);
+    const roleData = roleId ? ROLE_MAP[roleId] : undefined;
+    const roleImg = getRoleImage(roleId, roleData?.faction === 'werewolf' ? 'wolf' : 'village');
 
     const handlePress = () => {
-        if (isDisabled || isFlipped) return;
+        if (isDisabled) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
         onFlip();
     };
 
-    const frontInterpolate = flipAnim.interpolate({
-        inputRange: [0, 180],
-        outputRange: ['0deg', '180deg'],
-    });
-
-    const backInterpolate = flipAnim.interpolate({
-        inputRange: [0, 180],
-        outputRange: ['180deg', '360deg'],
-    });
-
-    const frontAnimatedStyle = {
-        transform: [{ rotateY: frontInterpolate }]
-    };
-
-    const backAnimatedStyle = {
-        transform: [{ rotateY: backInterpolate }]
-    };
-
-    const roleData = roleId ? ROLE_MAP[roleId] : undefined;
-
-    let factionColor = Colors.surfaceElevated;
+    let factionColor = Colors.surfaceHighlight;
     if (roleData) {
         if (roleData.faction === 'villager') factionColor = Colors.villager + '25';
         else if (roleData.faction === 'werewolf') factionColor = Colors.werewolf + '25';
@@ -68,30 +40,57 @@ export function VoyanteCard({ player, roleId, isFlipped, isDisabled, onFlip }: V
 
     return (
         <TouchableOpacity
-            style={styles.cardContainer}
+            style={[
+                styles.cardContainer,
+                isSeerCard && styles.seerCardContainer,
+                isSelected && styles.selectedCardContainer
+            ]}
             activeOpacity={0.8}
             onPress={handlePress}
-            disabled={isDisabled || isFlipped}
+            disabled={isDisabled}
         >
-            <View style={styles.cardInner}>
-                {/* BACK OF CARD (Hidden State) */}
-                <Animated.View style={[styles.cardSurface, styles.cardFaceDown, frontAnimatedStyle]}>
-                    <Ionicons name="help-circle-outline" size={48} color={Colors.textMuted} />
-                    <Text style={styles.hiddenText}>{player.name}</Text>
-                </Animated.View>
+            <View style={[
+                styles.cardSurface,
+                { backgroundColor: isSeerCard ? Colors.primaryDark : Colors.surface },
+                isSeerCard && { borderColor: Colors.primary, borderWidth: 2 },
+                isSelected && { borderColor: Colors.secondary, borderWidth: 2.5 },
+                wasInspected && !isSelected && !isSeerCard && { borderColor: Colors.success + '80', borderWidth: 2 }
+            ]}>
+                {/* Status Badges */}
+                <View style={styles.badgeContainer}>
+                    {isSeerCard && (
+                        <View style={styles.seerBadge}>
+                            <Ionicons name="sparkles" size={12} color={Colors.textPrimary} />
+                        </View>
+                    )}
+                    {wasInspected && !isSeerCard && (
+                        <View style={styles.inspectedBadge}>
+                            <Ionicons name="eye" size={12} color={Colors.success} />
+                        </View>
+                    )}
+                </View>
 
-                {/* FRONT OF CARD (Revealed State) */}
-                <Animated.View style={[styles.cardSurface, styles.cardFaceUp, { backgroundColor: factionColor }, backAnimatedStyle]}>
-                    <Text style={styles.revealedName} numberOfLines={1}>{player.name}</Text>
+                <Text style={styles.revealedName} numberOfLines={1}>{player.name}</Text>
+                
+                <View style={[styles.roleInfo, { backgroundColor: factionColor }]}>
                     {roleData ? (
                         <>
-                            <Ionicons name={roleData.icon as any} size={40} color={roleData.faction === 'werewolf' ? Colors.werewolf : roleData.faction === 'solo' ? Colors.secondary : Colors.villager} />
-                            <Text style={styles.revealedRole}>{t(`roles.${roleId}.name` as TranslationKey)}</Text>
+                            <Image 
+                                source={roleImg} 
+                                style={styles.roleRoleIcon} 
+                                resizeMode="cover" 
+                            />
+                            <Text style={styles.revealedRole} numberOfLines={1}>
+                                {t(`roles.${roleId}.name` as TranslationKey)}
+                            </Text>
                         </>
                     ) : (
                         <Text style={styles.revealedRole}>???</Text>
                     )}
-                </Animated.View>
+                </View>
+
+                {isSeerCard && <Text style={styles.seerLabel}>VOUS (VOYANTE)</Text>}
+                {isSelected && <Text style={styles.targetLabel}>CIBLE</Text>}
             </View>
         </TouchableOpacity>
     );
@@ -99,51 +98,95 @@ export function VoyanteCard({ player, roleId, isFlipped, isDisabled, onFlip }: V
 
 const styles = StyleSheet.create({
     cardContainer: {
-        width: '48%',
-        aspectRatio: 0.8,
-        marginBottom: Spacing.md,
+        width: '100%',
+        aspectRatio: 0.85,
+        marginBottom: Spacing.sm,
     },
-    cardInner: {
-        flex: 1,
-        position: 'relative',
+    seerCardContainer: {
+        ...Shadow.glow(Colors.primary),
+    },
+    selectedCardContainer: {
+        ...Shadow.glow(Colors.secondary),
     },
     cardSurface: {
-        position: 'absolute',
-        top: 0, left: 0, right: 0, bottom: 0,
-        borderRadius: BorderRadius.lg,
-        backfaceVisibility: 'hidden',
+        flex: 1,
+        borderRadius: BorderRadius.xl,
         alignItems: 'center',
         justifyContent: 'center',
         padding: Spacing.md,
-        borderWidth: 1,
+        borderWidth: 1.5,
         borderColor: Colors.border,
-        ...Shadow.lg,
+        ...Shadow.md,
     },
-    cardFaceDown: {
-        backgroundColor: Colors.surfaceElevated,
+    badgeContainer: {
+        position: 'absolute',
+        top: Spacing.sm,
+        left: Spacing.sm,
+        right: Spacing.sm,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
     },
-    cardFaceUp: {
-        // backgroundColor set dynamically
+    inspectedBadge: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: Colors.success + '20',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: Colors.success + '40',
+        marginLeft: 'auto',
     },
-    hiddenText: {
-        color: Colors.textMuted,
-        fontSize: FontSize.md,
-        fontWeight: '600',
-        marginTop: Spacing.md,
-        textAlign: 'center',
+    seerBadge: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: Colors.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...Shadow.sm,
     },
     revealedName: {
         color: Colors.textPrimary,
         fontSize: FontSize.md,
-        fontWeight: '700',
-        marginBottom: Spacing.sm,
+        fontWeight: '800',
+        marginBottom: 8,
         textAlign: 'center',
+    },
+    roleInfo: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: Spacing.sm,
+        paddingHorizontal: Spacing.md,
+        borderRadius: BorderRadius.lg,
+        width: '100%',
+        gap: 6,
+    },
+    roleRoleIcon: {
+        width: 48,
+        height: 48,
+        borderRadius: 8,
     },
     revealedRole: {
         color: Colors.textPrimary,
-        fontSize: FontSize.sm,
-        fontWeight: '600',
-        marginTop: Spacing.sm,
+        fontSize: FontSize.xs,
+        fontWeight: '700',
         textAlign: 'center',
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+    },
+    seerLabel: {
+        color: Colors.primaryLight,
+        fontSize: FontSize.xs - 2,
+        fontWeight: '900',
+        marginTop: 6,
+        letterSpacing: 2,
+    },
+    targetLabel: {
+        color: Colors.secondary,
+        fontSize: FontSize.xs - 2,
+        fontWeight: '900',
+        marginTop: 6,
+        letterSpacing: 2,
     },
 });

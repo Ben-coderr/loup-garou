@@ -7,7 +7,7 @@ import { Player } from '../../types';
 import { ROLE_MAP } from '../../data/roles';
 import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
 import { getRoleImage } from '../../constants/roleImages';
-import { useTranslation } from '../../hooks/useTranslation';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 interface PlayerCardProps {
     player: Player;
@@ -31,7 +31,7 @@ export function PlayerCard({
     style,
 }: PlayerCardProps) {
     const role = roleId ? ROLE_MAP[roleId] : undefined;
-    const { isRTL } = useTranslation();
+    const { t, isRTL } = useTranslation();
 
     const handlePress = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -50,7 +50,7 @@ export function PlayerCard({
         return Colors.accent;
     };
 
-    const initials = player.name.substring(0, 2).toUpperCase();
+    const initials = player.name ? player.name.substring(0, 2).toUpperCase() : '??';
 
     if (compact) {
         return (
@@ -60,11 +60,11 @@ export function PlayerCard({
                 activeOpacity={0.7}
                 disabled={!onPress}
                 style={[
-                    styles.compactContainer, 
-                    isRTL && styles.compactContainerRTL, 
-                    { borderColor: getBorderColor() }, 
-                    !player.isAlive && styles.deadCard, 
-                    selected && styles.selected, 
+                    styles.compactContainer,
+                    isRTL && styles.compactContainerRTL,
+                    { borderColor: getBorderColor() },
+                    !player.isAlive && styles.deadCard,
+                    selected && styles.selected,
                     style
                 ]}
             >
@@ -94,15 +94,19 @@ export function PlayerCard({
                 style
             ]}
         >
+            {/* Background Glow when selected */}
+            {selected && <View style={styles.selectedGlow} />}
+
             <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={styles.avatarContainer}>
+                <View style={[styles.avatarContainer, isRTL ? { marginLeft: Spacing.sm, marginRight: 0 } : { marginRight: Spacing.sm }]}>
                     {showRole && roleId ? (
                         <Image
                             source={getRoleImage(roleId, role?.faction === 'werewolf' ? 'wolf' : 'village')}
-                            style={styles.roleImage}
+                            style={[styles.roleImage, !player.isAlive && styles.deadImage]}
+                            resizeMode="cover"
                         />
                     ) : (
-                        <View style={[styles.initialsCircle, { backgroundColor: getStatusColor() + '20' }]}>
+                        <View style={[styles.initialsCircle, { backgroundColor: getStatusColor() + '15', borderColor: getStatusColor() + '40', borderWidth: 1 }]}>
                             <Text style={[styles.initialsText, { color: getStatusColor() }]}>{initials}</Text>
                         </View>
                     )}
@@ -113,34 +117,38 @@ export function PlayerCard({
                         {player.name}
                     </Text>
                     {showRole && role && (
-                        <Text style={[styles.roleName, { color: role.faction === 'werewolf' ? Colors.werewolf : Colors.villager }, isRTL && { textAlign: 'right' }]}>
-                            {role.name}
-                        </Text>
-                    )}
-                </View>
+                        <View style={[styles.roleContainer, isRTL && { alignSelf: 'flex-end' }]}>
 
-                <View style={[styles.badges, isRTL && { flexDirection: 'row-reverse' }]}>
-                    {player.isMayor && (
-                        <View style={[styles.badge, { backgroundColor: Colors.mayor + '20' }]}>
-                            <Ionicons name="star" size={14} color={Colors.mayor} />
-                        </View>
-                    )}
-                    {player.isLover && (
-                        <View style={[styles.badge, { backgroundColor: Colors.lover + '20' }]}>
-                            <Ionicons name="heart" size={14} color={Colors.lover} />
-                        </View>
-                    )}
-                    {!player.isAlive && (
-                        <View style={[styles.badge, { backgroundColor: Colors.dead + '20' }]}>
-                            <Ionicons name="skull" size={14} color={Colors.dead} />
+                            <Text style={[styles.roleName, { color: role.faction === 'werewolf' ? Colors.werewolf : Colors.villager }, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
+                                {t(`roles.${role.id}.name` as TranslationKey)}
+                            </Text>
                         </View>
                     )}
                 </View>
             </View>
 
+            {/* Badges row moved to the bottom right for a cleaner look */}
+            <View style={[styles.badgesContainer, isRTL ? { left: Spacing.sm } : { right: Spacing.sm }]}>
+                {player.isMayor && (
+                    <View style={[styles.badge, { backgroundColor: Colors.mayor + '20', borderColor: Colors.mayor + '50' }]}>
+                        <Ionicons name="star" size={12} color={Colors.mayor} />
+                    </View>
+                )}
+                {player.isLover && (
+                    <View style={[styles.badge, { backgroundColor: Colors.lover + '20', borderColor: Colors.lover + '50' }]}>
+                        <Ionicons name="heart" size={12} color={Colors.lover} />
+                    </View>
+                )}
+                {!player.isAlive && (
+                    <View style={[styles.badge, { backgroundColor: Colors.dead + '20', borderColor: Colors.dead + '50' }]}>
+                        <Ionicons name="skull" size={12} color={Colors.dead} />
+                    </View>
+                )}
+            </View>
+
             {selected && (
                 <View style={styles.selectionIndicator}>
-                    <Ionicons name="checkmark-circle" size={20} color={Colors.primary} />
+                    <Ionicons name="checkmark-circle" size={22} color={Colors.primary} />
                 </View>
             )}
         </TouchableOpacity>
@@ -151,9 +159,13 @@ const styles = StyleSheet.create({
     container: {
         backgroundColor: Colors.surface,
         borderRadius: BorderRadius.lg,
-        borderWidth: 1,
-        padding: Spacing.md,
+        borderWidth: 1.5,
+        padding: Spacing.sm,
+        // Critical fix: prevent flex items from stretching to the tallest item in the row
+        marginBottom: Spacing.md,
         ...Shadow.sm,
+        position: 'relative',
+        overflow: 'hidden',
     },
     compactContainer: {
         flexDirection: 'row',
@@ -187,68 +199,103 @@ const styles = StyleSheet.create({
     },
     selected: {
         borderColor: Colors.primary,
-        backgroundColor: Colors.primary + '05',
+        backgroundColor: Colors.surfaceHighlight, // Slightly lighter surface
+        transform: [{ scale: 1.02 }], // Subtle pop
+        ...Shadow.md,
+    },
+    selectedGlow: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: Colors.primary + '10', // 10% opacity primary color
+        borderRadius: BorderRadius.lg,
     },
     deadCard: {
-        opacity: 0.7,
+        opacity: 0.65,
         backgroundColor: Colors.background,
+        borderColor: Colors.border,
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
     },
     avatarContainer: {
-        marginRight: Spacing.md,
+        // Fix for image distortion
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     initialsCircle: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
     },
     initialsText: {
-        fontSize: FontSize.lg,
-        fontWeight: 'bold',
+        fontSize: FontSize.md,
+        fontWeight: '800',
+        letterSpacing: 1,
     },
     roleImage: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    deadImage: {
+        tintColor: 'gray',
+        opacity: 0.8,
     },
     info: {
         flex: 1,
+        justifyContent: 'center',
     },
     name: {
         color: Colors.textPrimary,
-        fontSize: FontSize.md,
-        fontWeight: '700',
+        fontSize: FontSize.sm + 1,
+        fontWeight: '800',
+        marginBottom: 2,
+    },
+    roleContainer: {
+        backgroundColor: Colors.background,
+        paddingHorizontal: Spacing.xs,
+        paddingVertical: 2,
+        borderRadius: BorderRadius.sm,
+        alignSelf: 'flex-start',
     },
     roleName: {
-        fontSize: FontSize.sm,
-        fontWeight: '600',
-        marginTop: 2,
+        fontSize: FontSize.xs,
+        fontWeight: '700',
+        letterSpacing: 0.5,
     },
     deadText: {
         color: Colors.textMuted,
         textDecorationLine: 'line-through',
     },
-    badges: {
+    badgesContainer: {
+        position: 'absolute',
+        bottom: Spacing.xs,
         flexDirection: 'row',
         gap: Spacing.xs,
+        backgroundColor: Colors.surface + 'E6', // Slight transparency for glass effect over border
+        padding: 2,
+        borderRadius: BorderRadius.md,
     },
     badge: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
+        width: 20,
+        height: 20,
+        borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
+        borderWidth: 1,
     },
     selectionIndicator: {
         position: 'absolute',
-        top: -8,
-        right: -8,
+        top: -10,
+        right: -10,
         backgroundColor: Colors.surface,
-        borderRadius: 10,
+        borderRadius: 12,
+        padding: 2,
+        ...Shadow.sm,
     },
 });
+

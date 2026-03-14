@@ -10,7 +10,10 @@ import { Button } from '../ui/Button';
 import { PlayerCard } from './PlayerCard';
 import * as Haptics from 'expo-haptics';
 
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
+
 export function GameOverlays() {
+    const { t } = useTranslation();
     const {
         players, assignedRoles, pendingEliminationReveals, pendingHunterKill,
         shiftEliminationReveal, clearHunterKill, eliminatePlayer
@@ -71,18 +74,20 @@ export function GameOverlays() {
                         <View style={[styles.iconCircle, { backgroundColor: Colors.dead + '20' }]}>
                             <Ionicons name="skull" size={48} color={Colors.dead} />
                         </View>
-                        <Text style={styles.modalTitle}>Joueur Éliminé</Text>
-                        <Text style={styles.playerName}>{currentRevealPlayer?.name} est mort(e).</Text>
+                        <Text style={styles.modalTitle}>{t('game_overlays.eliminated_title')}</Text>
+                        <Text style={styles.playerName}>{t('game_overlays.eliminated_msg', { name: currentRevealPlayer?.name || '' })}</Text>
 
                         <View style={[styles.roleRevealBox, { borderColor: currentRevealRole?.faction === 'werewolf' ? Colors.werewolf : currentRevealRole?.faction === 'solo' ? Colors.secondary : Colors.villager }]}>
                             <Image
                                 source={getRoleImage(currentRevealRole?.id, currentRevealRole?.faction === 'werewolf' ? 'wolf' : 'village')}
                                 style={styles.roleImage}
                             />
-                            <Text style={styles.roleName}>{currentRevealRole?.name}</Text>
+                            <Text style={styles.roleName}>
+                                {currentRevealRole ? t(`roles.${currentRevealRole.id}.name` as TranslationKey) : ''}
+                            </Text>
                         </View>
 
-                        <Button title="Continuer" onPress={handleDismissReveal} variant="primary" size="lg" fullWidth style={{ marginTop: Spacing.xl }} />
+                        <Button title={t('common.continue')} onPress={handleDismissReveal} variant="primary" size="lg" fullWidth style={{ marginTop: Spacing.xl }} />
                     </Animated.View>
                 </View>
             </Modal>
@@ -92,29 +97,30 @@ export function GameOverlays() {
                 <View style={styles.overlayFullScreen}>
                     <View style={styles.hunterHeader}>
                         <Ionicons name="locate" size={40} color={Colors.primary} />
-                        <Text style={styles.hunterTitle}>Le Chasseur Tire !</Text>
+                        <Text style={styles.hunterTitle}>{t('game_overlays.hunter_title')}</Text>
                         <Text style={styles.hunterSubtitle}>
-                            {hunterPlayer?.name} a été éliminé(e) et doit emporter quelqu'un dans sa tombe.
+                            {t('game_overlays.hunter_msg', { name: hunterPlayer?.name || '' })}
                         </Text>
                     </View>
 
                     <ScrollView contentContainerStyle={styles.hunterGrid} showsVerticalScrollIndicator={false}>
                         {players.filter(p => p.isAlive).map(player => (
-                            <PlayerCard
-                                key={player.id}
-                                player={player}
-                                selected={hunterTarget === player.id}
-                                onPress={() => {
-                                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                    setHunterTarget(player.id);
-                                }}
-                            />
+                            <View key={player.id} style={styles.gridItemWrapper}>
+                                <PlayerCard
+                                    player={player}
+                                    selected={hunterTarget === player.id}
+                                    onPress={() => {
+                                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                        setHunterTarget(player.id);
+                                    }}
+                                />
+                            </View>
                         ))}
                     </ScrollView>
 
                     <View style={styles.hunterFooter}>
                         <Button
-                            title="Abattre ce Joueur"
+                            title={t('game_overlays.hunter_btn')}
                             onPress={handleConfirmHunterKill}
                             variant="primary"
                             size="lg"
@@ -143,11 +149,13 @@ const styles = StyleSheet.create({
         paddingTop: 60,
     },
     modalCard: {
-        backgroundColor: Colors.surfaceElevated,
+        backgroundColor: Colors.surface,
         width: '100%',
         borderRadius: BorderRadius.xl,
         padding: Spacing.xl,
         alignItems: 'center',
+        borderWidth: 1.5,
+        borderColor: Colors.border,
         ...Shadow.lg,
     },
     handleBar: {
@@ -171,6 +179,7 @@ const styles = StyleSheet.create({
         textTransform: 'uppercase',
         letterSpacing: 2,
         marginBottom: Spacing.sm,
+        fontWeight: '700',
     },
     playerName: {
         fontSize: 32,
@@ -183,19 +192,19 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: Spacing.lg,
         borderWidth: 2,
-        borderRadius: BorderRadius.lg,
-        backgroundColor: Colors.surface,
+        borderRadius: BorderRadius.xl,
+        backgroundColor: Colors.background,
         width: '100%',
         gap: Spacing.sm,
     },
     roleImage: {
-        width: 100,
-        height: 100,
-        borderRadius: 12,
+        width: 120,
+        height: 120,
+        borderRadius: BorderRadius.lg,
     },
     roleName: {
-        fontSize: FontSize.xl,
-        fontWeight: 'bold',
+        fontSize: FontSize.xxl,
+        fontWeight: '900',
         color: Colors.textPrimary,
         textAlign: 'center',
     },
@@ -219,13 +228,21 @@ const styles = StyleSheet.create({
         lineHeight: 22,
     },
     hunterGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
         paddingHorizontal: Spacing.lg,
         paddingBottom: 40,
     },
+    gridItemWrapper: {
+        width: '48%',
+        marginBottom: Spacing.md,
+    },
     hunterFooter: {
         padding: Spacing.xl,
-        backgroundColor: Colors.surfaceElevated,
+        backgroundColor: Colors.surface,
         borderTopWidth: 1,
         borderColor: Colors.border,
+        ...Shadow.md,
     },
 });
