@@ -91,7 +91,10 @@ const initialState: GameState = {
 interface GameActions {
     // Setup
     addPlayer: (name: string) => void;
+    addPlayers: (names: string[]) => void;
     removePlayer: (id: string) => void;
+    setPlayers: (players: Player[]) => void;
+    clearPlayers: () => void;
     reorderPlayers: (players: Player[]) => void;
     setDifficulty: (d: Difficulty) => void;
     setSelectedRoles: (roleIds: string[]) => void;
@@ -101,6 +104,7 @@ interface GameActions {
 
     // Role assignment
     assignRoles: () => void;
+    setPlayerRole: (playerId: string, roleId: string | null) => void;
     swapPlayerRole: (playerId: string, newRoleId: string) => void; // Voleur Night 1
 
     // Phase management
@@ -193,11 +197,27 @@ export const useGameStore = create<GameStore>((set, get) => ({
         }));
     },
 
+    addPlayers: (names: string[]) => {
+        const newPlayers = names.map(name => makePlayer(name));
+        set(s => ({
+            players: [...s.players, ...newPlayers],
+            playerCount: s.players.length + newPlayers.length,
+        }));
+    },
+
     removePlayer: (id: string) => {
         set(s => ({
             players: s.players.filter(p => p.id !== id),
             playerCount: s.players.length - 1,
         }));
+    },
+
+    setPlayers: (players: Player[]) => {
+        set({ players, playerCount: players.length });
+    },
+
+    clearPlayers: () => {
+        set({ players: [], playerCount: 0 });
     },
 
     reorderPlayers: (players: Player[]) => {
@@ -235,6 +255,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const allocations = Object.entries(countMap).map(([roleId, count]) => ({ roleId, count }));
         const assignments = assignRolesToPlayers(players, allocations);
         set({ assignedRoles: assignments });
+    },
+
+    setPlayerRole: (playerId: string, roleId: string | null) => {
+        set(s => {
+            const nextRoles = { ...s.assignedRoles };
+            if (roleId) {
+                nextRoles[playerId] = roleId;
+            } else {
+                delete nextRoles[playerId];
+            }
+            return { assignedRoles: nextRoles };
+        });
     },
 
     swapPlayerRole: (playerId: string, newRoleId: string) => {
