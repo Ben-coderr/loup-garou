@@ -27,6 +27,13 @@ export function autoBalance(playerCount: number, difficulty: Difficulty): RoleAl
             result.push({ roleId, count: 1 });
             assigned++;
         }
+    } else if (difficulty === 'chaos') {
+        const uniqueRoles = SELECTABLE_ROLES.filter(r => r.id !== 'villager' && r.id !== 'werewolf');
+        for (const role of uniqueRoles) {
+            if (assigned >= playerCount) break;
+            result.push({ roleId: role.id, count: 1 });
+            assigned++;
+        }
     } else {
         const expertRoles = ['witch', 'hunter', 'cupid', 'salvateur', 'little_girl', 'fox', 'ancien', 'voleur', 'wild_child', 'corbeau', 'joueur_de_flute'];
         for (const roleId of expertRoles) {
@@ -37,7 +44,24 @@ export function autoBalance(playerCount: number, difficulty: Difficulty): RoleAl
     }
 
     if (assigned < playerCount) {
-        result.push({ roleId: 'villager', count: playerCount - assigned });
+        // First fill required werewolves if they are missing (for chaos)
+        const currentWW = result.find(r => r.roleId === 'werewolf')?.count || 0;
+        const targetWW = Math.max(1, Math.floor(playerCount / 4));
+        if (currentWW < targetWW) {
+            const needed = targetWW - currentWW;
+            const extra = Math.min(needed, playerCount - assigned);
+            if (currentWW === 0) {
+                result.push({ roleId: 'werewolf', count: extra });
+            } else {
+                const wwIdx = result.findIndex(r => r.roleId === 'werewolf');
+                result[wwIdx].count += extra;
+            }
+            assigned += extra;
+        }
+
+        if (assigned < playerCount) {
+            result.push({ roleId: 'villager', count: playerCount - assigned });
+        }
     }
     return result;
 }

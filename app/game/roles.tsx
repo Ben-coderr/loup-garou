@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
+import { useMultiplayerStore } from '../../store/multiplayerStore';
 import { SELECTABLE_ROLES, ROLE_MAP } from '../../data/roles';
 import { autoBalance } from '../../utils/gameLogic';
 import { Button } from '../../components/ui/Button';
@@ -73,11 +74,15 @@ export default function RolesScreen() {
         setSelectedRoles(localRoles);
         setDifficulty(currentDifficulty);
         const state = useGameStore.getState();
-        if (state.gameMode === 'physical') {
+        
+        // Multiplayer host skips assignment because it broadcasts directly
+        if (state.gameMode === 'multiplayer' && useMultiplayerStore.getState().isHost) {
             state.assignRoles();
             state.startGame();
             router.push('/game/night');
         } else {
+            // Physical mode used to skip assignment, now it goes there for manual entry
+            // Digital mode also goes there for pass-the-phone
             router.push('/game/assign');
         }
     };
@@ -86,6 +91,7 @@ export default function RolesScreen() {
         { key: 'beginner', label: t('roles_setup.diff_beginner'), icon: 'leaf' },
         { key: 'standard', label: t('roles_setup.diff_standard'), icon: 'flash' },
         { key: 'expert', label: t('roles_setup.diff_expert'), icon: 'skull' },
+        { key: 'chaos', label: t('roles_setup.diff_chaos'), icon: 'infinite' },
     ];
 
     const renderRole = ({ item }: { item: typeof SELECTABLE_ROLES[0] }) => {

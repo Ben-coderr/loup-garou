@@ -49,6 +49,7 @@ export default function DayScreen() {
     const [isTie, setIsTie] = useState(false);
     const [tiedCandidates, setTiedCandidates] = useState<string[]>([]);
     const [isSuicideSelecting, setIsSuicideSelecting] = useState(false);
+    const [selectedSuicides, setSelectedSuicides] = useState<string[]>([]);
     const [isSuicideAction, setIsSuicideAction] = useState(false);
 
     const alivePlayers = players.filter(p => p.isAlive);
@@ -180,7 +181,10 @@ export default function DayScreen() {
 
                     <Button
                         title={t('day_screen.signal_suicide')}
-                        onPress={() => setIsSuicideSelecting(true)}
+                        onPress={() => {
+                            setSelectedSuicides([]);
+                            setIsSuicideSelecting(true);
+                        }}
                         variant="ghost"
                         size="md"
                         style={{ marginTop: Spacing.md }}
@@ -206,33 +210,56 @@ export default function DayScreen() {
 
                             <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
                                 {alivePlayers.map(player => (
-                                    <PlayerCard
-                                        key={player.id}
-                                        player={player}
-                                        roleId={showRoles ? assignedRoles[player.id] : undefined}
-                                        showRole={showRoles}
-                                        onPress={() => {
-                                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                                            // Handle Suicide transition
-                                            timer.pause();
-                                            setIsSuicideSelecting(false);
-                                            setConfirmElim(player.id);
-                                            setSubPhase('elimination');
-                                            setEliminationConfirmed(false);
-                                            setIsSuicideAction(true);
-                                            setIsTie(false);
-                                        }}
-                                    />
+                                    <View key={player.id} style={styles.gridItemWrapper}>
+                                        <PlayerCard
+                                            player={player}
+                                            roleId={showRoles ? assignedRoles[player.id] : undefined}
+                                            showRole={showRoles}
+                                            selected={selectedSuicides.includes(player.id)}
+                                            onPress={() => {
+                                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                                                setSelectedSuicides(prev => 
+                                                    prev.includes(player.id) ? prev.filter(id => id !== player.id) : [...prev, player.id]
+                                                );
+                                            }}
+                                        />
+                                    </View>
                                 ))}
                             </ScrollView>
 
-                            <Button 
-                                title={t('common.cancel')} 
-                                onPress={() => setIsSuicideSelecting(false)} 
-                                variant="ghost" 
-                                size="md" 
-                                style={{marginTop: Spacing.md}}
-                            />
+                            <View style={{ gap: Spacing.sm, paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xl }}>
+                                <Button
+                                    title={t('day_screen.suicide_btn_confirm', { count: selectedSuicides.length })}
+                                    onPress={() => {
+                                        if (selectedSuicides.length === 0) return;
+                                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                                        timer.pause();
+                                        setIsSuicideSelecting(false);
+                                        
+                                        if (selectedSuicides.length === 1) {
+                                            setConfirmElim(selectedSuicides[0]);
+                                        } else {
+                                            // For multi-suicide, we'll use a special state or just the first one for the reveal queue
+                                            // The eliminatePlayer logic in gameStore handles the queueing
+                                            setConfirmElim(selectedSuicides[0]);
+                                        }
+                                        
+                                        setSubPhase('elimination');
+                                        setEliminationConfirmed(false);
+                                        setIsSuicideAction(true);
+                                        setIsTie(false);
+                                    }}
+                                    variant="primary"
+                                    size="lg"
+                                    disabled={selectedSuicides.length === 0}
+                                />
+                                <Button 
+                                    title={t('common.cancel')} 
+                                    onPress={() => setIsSuicideSelecting(false)} 
+                                    variant="ghost" 
+                                    size="md" 
+                                />
+                            </View>
                         </View>
                     </View>
                 </Modal>
@@ -280,14 +307,15 @@ export default function DayScreen() {
                 </View>
                 <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
                     {alivePlayers.map(player => (
-                        <PlayerCard
-                            key={player.id}
-                            player={player}
-                            roleId={showRoles ? assignedRoles[player.id] : undefined}
-                            showRole={showRoles}
-                            selected={nominations.includes(player.id)}
-                            onPress={() => toggleNomination(player.id)}
-                        />
+                        <View key={player.id} style={styles.gridItemWrapper}>
+                            <PlayerCard
+                                player={player}
+                                roleId={showRoles ? assignedRoles[player.id] : undefined}
+                                showRole={showRoles}
+                                selected={nominations.includes(player.id)}
+                                onPress={() => toggleNomination(player.id)}
+                            />
+                        </View>
                     ))}
                 </ScrollView>
 
@@ -414,6 +442,15 @@ export default function DayScreen() {
                         >
                             <Ionicons name={showRoles ? "eye-off" : "eye"} size={18} color={Colors.primary} />
                         </TouchableOpacity>
+                        <TouchableOpacity 
+                            onPress={() => {
+                                setSelectedSuicides([]);
+                                setIsSuicideSelecting(true);
+                            }} 
+                            style={styles.leaderToggle}
+                        >
+                            <Ionicons name="heart-dislike" size={18} color={Colors.danger} />
+                        </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.dashboardBtn}
                             onPress={() => router.push('/game/dashboard')}
@@ -432,14 +469,15 @@ export default function DayScreen() {
                 <Text style={styles.selectLabel}>{t('day_screen.select_voters')}</Text>
                 <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
                     {eligibleVoters.map(player => (
-                        <PlayerCard
-                            key={player.id}
-                            player={player}
-                            roleId={showRoles ? assignedRoles[player.id] : undefined}
-                            showRole={showRoles}
-                            selected={currentVoters.includes(player.id)}
-                            onPress={() => toggleVoter(player.id)}
-                        />
+                        <View key={player.id} style={styles.gridItemWrapper}>
+                            <PlayerCard
+                                player={player}
+                                roleId={showRoles ? assignedRoles[player.id] : undefined}
+                                showRole={showRoles}
+                                selected={currentVoters.includes(player.id)}
+                                onPress={() => toggleVoter(player.id)}
+                            />
+                        </View>
                     ))}
                 </ScrollView>
 
@@ -493,18 +531,34 @@ export default function DayScreen() {
                 });
             } else if (isTie) {
                 triggerBoucEmissaire(tiedCandidates);
-            } else {
-                eliminatePlayer(confirmElim as string, 'day', revealRole);
-                addEvent({
-                    round: currentRound,
-                    phase: 'day',
-                    type: isSuicideAction ? 'elimination' : 'vote',
-                    description: isSuicideAction 
-                        ? t('day_screen.suicide_log', { name: eliminatedPlayer?.name || '' })
-                        : t('day_screen.village_voted', { name: eliminatedPlayer?.name || '' }),
-                    playerId: confirmElim as string,
-                    isPublic: true,
-                });
+                } else {
+                if (isSuicideAction && selectedSuicides.length > 1) {
+                    // Batch eliminate for multi-suicide
+                    selectedSuicides.forEach(pid => {
+                        const p = players.find(x => x.id === pid);
+                        eliminatePlayer(pid, 'day', revealRole);
+                        addEvent({
+                            round: currentRound,
+                            phase: 'day',
+                            type: 'elimination',
+                            description: t('day_screen.suicide_log', { name: p?.name || '' }),
+                            playerId: pid,
+                            isPublic: true,
+                        });
+                    });
+                } else {
+                    eliminatePlayer(confirmElim as string, 'day', revealRole);
+                    addEvent({
+                        round: currentRound,
+                        phase: 'day',
+                        type: isSuicideAction ? 'elimination' : 'vote',
+                        description: isSuicideAction 
+                            ? t('day_screen.suicide_log', { name: eliminatedPlayer?.name || '' })
+                            : t('day_screen.village_voted', { name: eliminatedPlayer?.name || '' }),
+                        playerId: confirmElim as string,
+                        isPublic: true,
+                    });
+                }
             }
 
             setEliminationConfirmed(true);
@@ -540,7 +594,9 @@ export default function DayScreen() {
                         visible={!eliminationConfirmed}
                         title={isSuicideAction ? t('day_screen.signal_suicide') : (isTie ? t('day_screen.tie_title') : t('day_screen.confirm_elim_title'))}
                         message={isSuicideAction 
-                            ? t('day_screen.suicide_confirm', { name: eliminatedPlayer?.name || '' })
+                            ? (selectedSuicides.length > 1 
+                                ? t('day_screen.suicide_confirm_multi', { count: selectedSuicides.length })
+                                : t('day_screen.suicide_confirm', { name: eliminatedPlayer?.name || '' }))
                             : (isTie 
                                 ? t('day_screen.tie_bouc', { name: eliminatedPlayer?.name || '' })
                                 : t('day_screen.confirm_elim_msg', { name: eliminatedPlayer?.name || '' }))}
@@ -653,10 +709,30 @@ const styles = StyleSheet.create({
         color: Colors.textMuted, fontSize: FontSize.sm, fontWeight: '600', textTransform: 'uppercase',
         letterSpacing: 1, paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm,
     },
-    playerGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.lg, gap: Spacing.sm, paddingBottom: Spacing.md },
+    playerGrid: {
+        flexDirection: 'row', 
+        flexWrap: 'wrap', 
+        justifyContent: 'space-between',
+        paddingHorizontal: Spacing.lg, 
+        paddingBottom: Spacing.xl + Spacing.xxl, 
+    },
+    gridItemWrapper: {
+        width: '48%',
+        marginBottom: Spacing.md,
+    },
     bottomBar: {
-        paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
-        borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.background,
+        flexDirection: 'row', 
+        paddingHorizontal: Spacing.lg, 
+        paddingVertical: Spacing.md,
+        gap: Spacing.md, 
+        borderTopWidth: 1, 
+        borderTopColor: Colors.border, 
+        backgroundColor: Colors.background,
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        ...Shadow.md,
     },
     votingHeader: { alignItems: 'center', paddingVertical: Spacing.md, gap: Spacing.xs },
     votingFor: { fontSize: FontSize.sm, color: Colors.textMuted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 },

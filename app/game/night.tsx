@@ -337,7 +337,7 @@ export default function NightScreen() {
 
                 <View style={styles.actionMeta}>
                     <Text style={[styles.actionRoleName, { color: roleColor }]}>{t(`roles.${currentRole?.id}.name` as TranslationKey)}</Text>
-                    <Text style={styles.actionPrompt}>{t(`roles.${currentRole?.id}.actionPrompt` as TranslationKey)}</Text>
+                    <Text style={styles.actionPrompt}>{t(`roles.${currentRole?.id}.action_prompt` as TranslationKey)}</Text>
                 </View>
 
                 {/* ─── Witch special UI ─── */}
@@ -486,35 +486,37 @@ export default function NightScreen() {
                                 const isDisabled = !!selectedTarget && !isSelected; // Lock others if one is selected
 
                                 return (
-                                    <VoyanteCard
-                                        key={player.id}
-                                        player={player}
-                                        roleId={isFlipped ? assignedRoles[player.id] : undefined}
-                                        isFlipped={isFlipped}
-                                        isDisabled={isDisabled || isInspected}
-                                        onFlip={() => {
-                                            handleSelectPlayer(player.id);
-                                            // Optional wait before advance could go here, but Voyante requires user to manually hit Confirm to advance in existing logic.
-                                            // The state of flip is tied to selectedTarget! When they hit confirm, addVoyanteInspection fires.
-                                        }}
-                                    />
+                                    <View key={player.id} style={styles.gridItemWrapper}>
+                                        <VoyanteCard
+                                            player={player}
+                                            roleId={assignedRoles[player.id]}
+                                            isSelected={selectedTarget === player.id}
+                                            wasInspected={isInspected}
+                                            isSeerCard={assignedRoles[player.id] === currentRoleId}
+                                            isDisabled={isDisabled}
+                                            onFlip={() => {
+                                                handleSelectPlayer(player.id);
+                                            }}
+                                        />
+                                    </View>
                                 );
                             } else {
                                 return (
-                                    <PlayerCard
-                                        key={player.id}
-                                        player={player}
-                                        roleId={showRoles ? assignedRoles[player.id] : undefined}
-                                        showRole={showRoles}
-                                        selected={selectedTarget === player.id || selectedTarget2 === player.id}
-                                        onPress={() => {
-                                            if (needsTwoTargets && selectedTarget && selectedTarget !== player.id) {
-                                                handleSelectPlayer2(player.id);
-                                            } else {
-                                                handleSelectPlayer(player.id);
-                                            }
-                                        }}
-                                    />
+                                    <View key={player.id} style={styles.gridItemWrapper}>
+                                        <PlayerCard
+                                            player={player}
+                                            roleId={showRoles ? assignedRoles[player.id] : undefined}
+                                            showRole={showRoles}
+                                            selected={selectedTarget === player.id || selectedTarget2 === player.id}
+                                            onPress={() => {
+                                                if (needsTwoTargets && selectedTarget && selectedTarget !== player.id) {
+                                                    handleSelectPlayer2(player.id);
+                                                } else {
+                                                    handleSelectPlayer(player.id);
+                                                }
+                                            }}
+                                        />
+                                    </View>
                                 );
                             }
                         })}
@@ -629,8 +631,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm,
     },
     playerGrid: {
-        flexDirection: 'row', flexWrap: 'wrap',
-        paddingHorizontal: Spacing.lg, gap: Spacing.sm, paddingBottom: Spacing.md,
+        flexDirection: 'row', 
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        paddingHorizontal: Spacing.lg, 
+        paddingBottom: Spacing.xl + Spacing.xxl, 
+    },
+    gridItemWrapper: {
+        width: '48%',
+        marginBottom: Spacing.md,
     },
     noTargetText: {
         color: Colors.textMuted, fontSize: FontSize.md,
@@ -640,6 +649,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
         gap: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border,
         backgroundColor: Colors.nightSky,
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        ...Shadow.md,
     },
     headerActions: {
         flexDirection: 'row',
