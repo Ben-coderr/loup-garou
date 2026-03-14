@@ -14,6 +14,7 @@ interface SettingsState {
     defaultGameMode: 'physical' | 'digital';
     wakeOrder: 'standard' | 'custom';
     sorcierePots: { heal: number; poison: number };
+    usualPlayers: string[];
 }
 
 interface SettingsActions {
@@ -28,6 +29,10 @@ interface SettingsActions {
     setDefaultGameMode: (mode: SettingsState['defaultGameMode']) => void;
     setWakeOrder: (order: SettingsState['wakeOrder']) => void;
     setSorcierePots: (pots: SettingsState['sorcierePots']) => void;
+    addUsualPlayer: (name: string) => void;
+    addUsualPlayers: (names: string[]) => void;
+    removeUsualPlayer: (name: string) => void;
+    setUsualPlayers: (players: string[]) => void;
 }
 
 type SettingsStore = SettingsState & SettingsActions;
@@ -46,6 +51,7 @@ export const useSettingsStore = create<SettingsStore>()(
             defaultGameMode: 'physical',
             wakeOrder: 'standard',
             sorcierePots: { heal: 2, poison: 2 },
+            usualPlayers: [],
 
             setTheme: (theme) => set({ theme }),
             toggleSound: () => set(s => ({ soundEnabled: !s.soundEnabled })),
@@ -58,6 +64,19 @@ export const useSettingsStore = create<SettingsStore>()(
             setDefaultGameMode: (mode) => set({ defaultGameMode: mode }),
             setWakeOrder: (order) => set({ wakeOrder: order }),
             setSorcierePots: (pots) => set({ sorcierePots: pots }),
+            addUsualPlayer: (name) => set(s => {
+                if (s.usualPlayers.includes(name)) return s;
+                return { usualPlayers: [...s.usualPlayers, name] };
+            }),
+            addUsualPlayers: (names: string[]) => set(s => {
+                const newNames = names.filter(n => !s.usualPlayers.includes(n));
+                if (newNames.length === 0) return s;
+                return { usualPlayers: [...s.usualPlayers, ...newNames] };
+            }),
+            removeUsualPlayer: (name) => set(s => ({
+                usualPlayers: s.usualPlayers.filter(n => n !== name)
+            })),
+            setUsualPlayers: (players) => set({ usualPlayers: players }),
         }),
         {
             name: 'settings-storage',
