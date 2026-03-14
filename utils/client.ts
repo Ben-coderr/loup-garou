@@ -6,6 +6,7 @@
  */
 
 import TcpSocket from 'react-native-tcp-socket';
+import * as Network from 'expo-network';
 import { NetworkMessage, ServerMessageType } from './server';
 
 // ── Client State ──
@@ -18,79 +19,198 @@ const SERVER_PORT = 8888;
 // ── Public API ──
 
 /**
- * Decode a room code back to an IP address.
- * Room code = last 2 octets encoded as 4 digits.
- * Since we don't know the first 2 octets, the player
- * must be on the same subnet (hotspot usually 192.168.x.y).
- * We'll try common prefixes: 192.168.
+ * Decode a room code back to an IP address. (Legacy, still used if code contains '.')
  */
 export function roomCodeToIp(code: string): string {
-    if (code.includes('.')) {
-        // User typed a full IP address
-        return code;
-    }
-    const padded = code.padStart(4, '0');
-    const thirdOctet = parseInt(padded.substring(0, 2), 10);
-    const fourthOctet = parseInt(padded.substring(2, 4), 10);
-    return `192.168.${thirdOctet}.${fourthOctet}`;
+    return code;
 }
 
 /**
  * Connect to the leader's server.
+ * Scans the local subnet for the server hosting the matching 4-digit Room Code.
  */
-export function connectToServer(
-    hostIp: string,
+export async function connectToServer(
+    code: string,
     playerName: string,
     onMessage: (msg: NetworkMessage) => void,
     onDisconnect: () => void
 ): Promise<void> {
-    return new Promise((resolve, reject) => {
+    const ipsToTry: string[] = [];
+
+    if (code.includes('.')) {
+        ipsToTry.push(code);
+    } else {
+        // High priority targets (Gateway IPs)
+        ipsToTry.push('192.168.43.1');
+        ipsToTry.push('192.168.49.1');
+        ipsToTry.push('172.20.10.1');
+
         try {
-            messageHandler = onMessage;
-            disconnectHandler = onDisconnect;
-
-            clientSocket = TcpSocket.createConnection(
-                { host: hostIp, port: SERVER_PORT },
-                () => {
-                    // Connected! Send join message
-                    const joinMsg: NetworkMessage = {
-                        type: 'JOIN',
-                        payload: { name: playerName },
-                    };
-                    clientSocket.write(JSON.stringify(joinMsg) + '\n');
-                    resolve();
+            const myIp = await Network.getIpAddressAsync();
+            if (myIp && myIp.includes('.')) {
+                const parts = myIp.split('.');
+                const prefix = `${parts[0]}.${parts[1]}.${parts[2]}`;
+                ipsToTry.push(`${prefix}.1`); // prioritize own gateway
+                // Add remainder of subnet
+                for (let i = 2; i <= 254; i++) {
+                    ipsToTry.push(`${prefix}.${i}`);
                 }
-            );
+            }
+        } catch (e) {}
+    }
 
-            let buffer = '';
+    const uniqueIps = Array.from(new Set(ipsToTry));
 
-            clientSocket.on('data', (data: any) => {
-                buffer += data.toString();
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
+    return new Promise(async (resolve, reject) => {
+        messageHandler = onMessage;
+        disconnectHandler = onDisconnect;
 
-                lines.forEach((line: string) => {
-                    if (!line.trim()) return;
-                    try {
-                        const msg: NetworkMessage = JSON.parse(line);
-                        messageHandler?.(msg);
-                    } catch (e) {
-                        console.warn('Bad message from server:', line);
+        const batchSize = 40;
+        let foundSocket: any = null;
+
+        for (let i = 0; i < uniqueIps.length; i += batchSize) {
+            const batch = uniqueIps.slice(i, i + batchSize);
+            
+            const result = await new Promise((resBatch) => {
+                let pending = batch.length;
+                let batchResolved = false;
+
+                const checkDone = () => {
+                    if (!batchResolved && pending === 0) {
+                        batchResolved = true;
+                        resBatch(null);
                     }
+                };
+
+                batch.forEach(ip => {
+                    let isDone = false;
+                    let timeoutId: any;
+                    let socket: any;
+
+                    const markDone = () => {
+                        if (isDone) return;
+                        isDone = true;
+                        clearTimeout(timeoutId);
+                        pending--;
+                        checkDone();
+                    };
+
+                    timeoutId = setTimeout(() => {
+                        if (!batchResolved) {
+                            try { socket?.destroy(); } catch {}
+                            markDone();
+                        }
+                    }, 1200);
+
+                    socket = TcpSocket.createConnection({ host: ip, port: SERVER_PORT }, () => {
+                        if (batchResolved) {
+                            try { socket.destroy(); } catch {}
+                            return;
+                        }
+
+                        // connected, now ping
+                        const pingMsg: NetworkMessage = { type: 'PING', payload: { code } };
+                        try {
+                            socket.write(JSON.stringify(pingMsg) + '\n');
+                        } catch {}
+                        
+                        clearTimeout(timeoutId);
+                        timeoutId = setTimeout(() => {
+                            if (!batchResolved) {
+                                try { socket.destroy(); } catch {}
+                                markDone();
+                            }
+                        }, 1000);
+                    });
+
+                    let buffer = '';
+                    socket.on('data', (data: any) => {
+                        buffer += data.toString();
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+
+                        lines.forEach((line: string) => {
+                            if (!line.trim()) return;
+                            try {
+                                const msg: NetworkMessage = JSON.parse(line);
+                                if (msg.type === 'PONG') {
+                                    if (msg.payload?.match) {
+                                        // FOUND IT!
+                                        if (!batchResolved) {
+                                            batchResolved = true;
+                                            clearTimeout(timeoutId);
+                                            resBatch(socket);
+                                        }
+                                    } else {
+                                        // Wrong room
+                                        if (!batchResolved) {
+                                            try { socket.destroy(); } catch {}
+                                            markDone();
+                                        }
+                                    }
+                                }
+                            } catch (e) {}
+                        });
+                    });
+
+                    socket.on('error', () => {
+                        if (!batchResolved) {
+                            try { socket.destroy(); } catch {}
+                            markDone();
+                        }
+                    });
                 });
             });
 
-            clientSocket.on('error', (err: any) => {
-                console.warn('Client socket error:', err);
-                reject(err);
-            });
-
-            clientSocket.on('close', () => {
-                disconnectHandler?.();
-            });
-        } catch (e) {
-            reject(e);
+            if (result) {
+                foundSocket = result;
+                break;
+            }
         }
+
+        if (!foundSocket) {
+            reject(new Error("Impossible de trouver le salon. Vérifiez le code ou le WiFi/Hotspot."));
+            return;
+        }
+
+        clientSocket = foundSocket;
+
+        // Set up infinite listeners for the winning socket
+        let buffer = '';
+        clientSocket.removeAllListeners();
+
+        clientSocket.on('data', (data: any) => {
+            buffer += data.toString();
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            lines.forEach((line: string) => {
+                if (!line.trim()) return;
+                try {
+                    const msg: NetworkMessage = JSON.parse(line);
+                    if (msg.type !== 'PONG') {
+                        messageHandler?.(msg);
+                    }
+                } catch (e) {}
+            });
+        });
+
+        clientSocket.on('error', (err: any) => {
+            console.warn('Connected socket error:', err);
+            disconnectHandler?.();
+        });
+
+        clientSocket.on('close', () => {
+            disconnectHandler?.();
+        });
+
+        // Send JOIN
+        const joinMsg: NetworkMessage = {
+            type: 'JOIN',
+            payload: { name: playerName },
+        };
+        clientSocket.write(JSON.stringify(joinMsg) + '\n');
+        resolve();
     });
 }
 

@@ -15,11 +15,13 @@ export type ServerMessageType =
     | 'GAME_STARTING'    // game is starting
     | 'ROLE_ASSIGNED'    // individual role assignment
     | 'PLAYER_KICKED'    // player was kicked
-    | 'ROOM_CLOSED';     // leader closed room
+    | 'ROOM_CLOSED'      // leader closed room
+    | 'PONG';            // response to a discovery ping
 
 export type ClientMessageType =
     | 'JOIN'             // player wants to join
-    | 'LEAVE';           // player leaves
+    | 'LEAVE'            // player leaves
+    | 'PING';            // player checking if this IP is the host
 
 export interface NetworkMessage {
     type: ServerMessageType | ClientMessageType;
@@ -36,6 +38,7 @@ export interface ConnectedPlayer {
 let server: any = null;
 let connectedPlayers: ConnectedPlayer[] = [];
 let onPlayerListChange: ((players: { id: string; name: string }[]) => void) | null = null;
+let activeRoomCode: string | null = null;
 
 const SERVER_PORT = 8888;
 
@@ -82,15 +85,8 @@ export async function getLocalIp(): Promise<string> {
     }
 }
 
-/** Generate a 4-digit room code from the IP. */
-export function generateRoomCode(ip: string): string {
-    // Use last two octets to make a short code
-    const parts = ip.split('.');
-    if (parts.length >= 4) {
-        const a = parseInt(parts[2], 10) % 100;
-        const b = parseInt(parts[3], 10);
-        return `${a.toString().padStart(2, '0')}${b.toString().padStart(2, '0')}`;
-    }
+/** Generate a random 4-digit room code. */
+export function generateRoomCode(): string {
     return Math.floor(1000 + Math.random() * 9000).toString();
 }
 
@@ -104,7 +100,7 @@ export function startServer(
             onPlayerListChange = onPlayersChanged;
 
             const ip = await getLocalIp();
-            const roomCode = generateRoomCode(ip);
+            activeRoomCode = generateRoomCode();
 
             server = TcpSocket.createServer((socket: any) => {
                 let buffer = '';
@@ -137,7 +133,7 @@ export function startServer(
             });
 
             server.listen({ port: SERVER_PORT, host: '0.0.0.0' }, () => {
-                resolve({ ip, port: SERVER_PORT, roomCode });
+                resolve({ ip, port: SERVER_PORT, roomCode: activeRoomCode! });
             });
 
             server.on('error', (err: any) => {
@@ -152,6 +148,19 @@ export function startServer(
 
 function handleClientMessage(playerId: string, socket: any, msg: NetworkMessage) {
     switch (msg.type) {
+        case 'PING': {
+            const requestedCode = msg.payload?.code;
+            const match = requestedCode === activeRoomCode;
+            try {
+                const response: NetworkMessage = { type: 'PONG', payload: { match } };
+                socket.write(JSON.stringify(response) + '\n');
+                if (!match) {
+                    // Close the socket if they were looking for a different room
+                    setTimeout(() => { try { socket.destroy(); } catch {} }, 500);
+                }
+            } catch (e) {}
+            break;
+        }
         case 'JOIN': {
             const name = msg.payload?.name || 'Player';
             // Check if already connected
@@ -215,6 +224,7 @@ export function stopServer() {
         try { server.close(); } catch {}
         server = null;
     }
+    activeRoomCode = null;
 }
 
 /** Get current connected players. */

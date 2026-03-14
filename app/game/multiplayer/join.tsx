@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../../constants/theme';
 import { useMultiplayerStore } from '../../../store/multiplayerStore';
-import { connectToServer, roomCodeToIp, leaveRoom } from '../../../utils/client';
+import { connectToServer, leaveRoom } from '../../../utils/client';
 import { NetworkMessage } from '../../../utils/server';
 import { Button } from '../../../components/ui/Button';
 import { useTranslation, TranslationKey } from '../../../hooks/useTranslation';
@@ -79,11 +79,10 @@ export default function JoinScreen() {
         setConnectionError(null);
 
         try {
-            const ip = roomCodeToIp(code);
             setClientMode();
             setMyName(name);
 
-            await connectToServer(ip, name, handleServerMessage, handleDisconnect);
+            await connectToServer(code, name, handleServerMessage, handleDisconnect);
 
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             setConnected(true);
@@ -194,9 +193,9 @@ export default function JoinScreen() {
                                 placeholder={t('multiplayer.code_placeholder' as TranslationKey)}
                                 placeholderTextColor={Colors.textMuted}
                                 value={codeInput}
-                                onChangeText={setCodeInput}
+                                onChangeText={(text) => setCodeInput(text.replace(/[^0-9]/g, '').slice(0, 4))}
                                 autoCapitalize="none"
-                                keyboardType="numbers-and-punctuation"
+                                keyboardType="number-pad"
                                 selectionColor={Colors.primary}
                             />
                         </View>
@@ -230,9 +229,11 @@ export default function JoinScreen() {
                     {/* Info Card */}
                     <View style={[styles.infoCard, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Ionicons name="information-circle-outline" size={20} color={Colors.info} />
-                        <Text style={[styles.infoText, isRTL && { textAlign: 'right' }]}>
-                            {t('multiplayer.info_desc' as TranslationKey)}
-                        </Text>
+                        <View style={{ flex: 1 }}>
+                            <Text style={[styles.infoText, isRTL && { textAlign: 'right' }]}>
+                                {t('multiplayer.info_desc' as TranslationKey)}
+                            </Text>
+                        </View>
                     </View>
                 </View>
 

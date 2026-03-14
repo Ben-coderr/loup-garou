@@ -133,8 +133,6 @@ export default function HostLobbyScreen() {
                         </View>
                     </View>
                     <View style={[styles.ipRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                        <Ionicons name="globe-outline" size={14} color={Colors.textMuted} />
-                        <Text style={[styles.ipText, isRTL && { textAlign: 'right' }]}>{hostIp}:8888</Text>
                         <TouchableOpacity onPress={handleShareCode} style={[styles.shareBtn, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Ionicons name="share-outline" size={16} color={Colors.primary} />
                             <Text style={styles.shareBtnText}>{t('multiplayer.share' as TranslationKey)}</Text>
@@ -247,6 +245,7 @@ const styles = StyleSheet.create({
     ipText: { fontSize: FontSize.sm, color: Colors.textMuted, flex: 1 },
     shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     shareBtnText: { fontSize: FontSize.sm, fontWeight: '600', color: Colors.primary },
+    ipHint: { fontSize: FontSize.xs, color: Colors.warning, marginTop: Spacing.xs, fontStyle: 'italic' },
 
     errorBanner: {
         flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
