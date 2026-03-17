@@ -144,6 +144,11 @@ export function PlayerCard({
                         <Ionicons name="skull" size={12} color={Colors.dead} />
                     </View>
                 )}
+                {player.isMuted && player.isAlive && (
+                    <View style={[styles.badge, { backgroundColor: '#6366f120', borderColor: '#6366f150' }]}>
+                        <Ionicons name="volume-mute" size={12} color="#6366f1" />
+                    </View>
+                )}
             </View>
 
             {selected && (

@@ -26,7 +26,8 @@ export default function DayScreen() {
         eliminatePlayer, recordVote, startNight,
         addEvent, checkAndHandleVictory, mayorId, events,
         triggerBoucEmissaire, disableVote, clearRavenMark, winningFaction,
-        pendingEliminationReveals, pendingHunterKill
+        pendingEliminationReveals, pendingHunterKill,
+        clearMuteAfterVote,
     } = useGameStore();
     const { discussionTimerMinutes, tieBreakRule } = useSettingsStore();
     const { t, isRTL } = useTranslation();
@@ -513,6 +514,7 @@ export default function DayScreen() {
                     isPublic: true,
                 });
                 clearRavenMark(); // v3.0: clear marked player
+                clearMuteAfterVote(); // Addendum A: lift mute at end of day (before new night)
                 startNight();
                 router.replace('/game/night');
             }
