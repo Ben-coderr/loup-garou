@@ -22,8 +22,18 @@
     },
     "loup_noir": {
       "name": "Black Wolf",
-      "description": "Every night, after the wolves' choice, the Black Wolf can infect the victim instead of killing them. The infected victim secretly joins the wolves.",
-      "action_prompt": "Black Wolf: the victim is designated. Infect instead of killing? (the victim stays alive but joins the Wolves)"
+      "description": "Every night after the wolves choose their victim, the Black Wolf can silently mute a player (🔇). When the Infection Variant is enabled, it can also infect the wolves' victim instead of killing them.",
+      "action_prompt": "Black Wolf: choose a player to silence tonight, then choose whether to infect the victim (if the variant is on)."
+    },
+    "loup_rouge": {
+      "name": "Red Wolf",
+      "description": "Every night after the wolves vote, the Red Wolf secretly chooses a player to block. That player cannot use their power this night.",
+      "action_prompt": "Red Wolf: choose a player to block tonight (or skip)."
+    },
+    "loup_bleu": {
+      "name": "Blue Wolf",
+      "description": "The Blue Wolf is a deceptive Werewolf: the first time the Seer inspects them, she sees a Villager. The second inspection reveals the truth.",
+      "action_prompt": "Blue Wolf: wakes only with the pack. No solo action."
     },
     "grand_mechant_loup": {
       "name": "Big Bad Wolf",
@@ -155,6 +165,11 @@
       "description": "An ordinary villager bound by Cupid. If the other Lover dies, this player dies too.",
       "action_prompt": "No special action."
     },
+    "commissaire": {
+      "name": "Commissioner",
+      "description": "Every night, the Commissioner secretly interrogates a player, blocking them from using their power. When the Reveals Role variant is on, the Leader also sees the target's role privately.",
+      "action_prompt": "Commissioner: choose a player to interrogate (block) tonight (or skip)."
+    },
     "villager": {
       "name": "Villager",
       "description": "A simple villager with no special power. Uses logic and persuasion to identify the Werewolves.",
@@ -167,7 +182,11 @@
     "witch_heal": "__REVIEW__ The Witch used her healing potion to save a life.",
     "witch_poison": "__REVIEW__ The Witch used her poison potion on {player}.",
     "hunter_kill": "{player} avenged themselves by killing {target}.",
-    "lover_died": "{player} died of grief following the death of their lover."
+    "lover_died": "{player} died of grief following the death of their lover.",
+    "block_private": "{name} was blocked by {role} and could not use their power.",
+    "mute_public": "{name} has been silenced and may not speak today.",
+    "false_inspect_private": "Seer inspected {name} — shown as Villager (false result).",
+    "true_inspect_private": "Seer inspected {name} — true Werewolf result revealed (first result was false)."
   },
   "settings": {
     "title": "Settings",
@@ -203,7 +222,16 @@
     "import_game": "Import Game State",
     "theme_dark": "Dark",
     "theme_light": "Light",
-    "theme_high_contrast": "High Contrast"
+    "theme_high_contrast": "High Contrast",
+    "loup_noir_section": "Loup Noir",
+    "infection_variant": "Infection Variant (default off)",
+    "loup_rouge_section": "Loup Rouge",
+    "can_block_wolves": "Can Block Wolves",
+    "can_block_self": "Can Block Self",
+    "commissaire_section": "Commissaire",
+    "reveals_role": "Reveals Role on Interrogation",
+    "can_interrogate_wolves": "Can Interrogate Wolves",
+    "can_interrogate_self": "Can Interrogate Self"
   },
   "setup": {
     "title": "Player Roster",
@@ -306,7 +334,18 @@
     "target_12": "Target 1: {t1} · Target 2: {t2}",
     "select_target_2": "Select 2nd target",
     "select_target_1": "Select 1st target",
-    "select_target": "Select a target:"
+    "select_target": "Select a target:",
+    "blocked_message": "Your power is blocked tonight.",
+    "loup_noir_mute_prompt": "Select a player to silence tonight.",
+    "loup_noir_mute_skip": "Skip — don't silence anyone",
+    "loup_noir_infect_btn": "Infect (variant on)",
+    "commissaire_prompt": "Select a player to interrogate.",
+    "commissaire_skip": "Skip — don't interrogate",
+    "commissaire_reveal_role": "Target's role: {role}",
+    "commissaire_cupidon_warn": "Blocking Cupidon on Night 1 means no Lovers will ever be linked. This is permanent. Confirm?",
+    "commissaire_voleur_warn": "Blocking the Thief on Night 1 means they can never swap roles. This is permanent. Confirm?",
+    "loup_rouge_prompt": "Select a player to block tonight.",
+    "loup_rouge_skip": "Skip — don't block anyone"
   },
   "day_screen": {
     "day_badge": "Day {round}",
@@ -379,7 +418,8 @@
     "no_events": "No events yet",
     "villagers": "Villagers",
     "total_alive": "{total} alive",
-    "wolves": "Wolves"
+    "wolves": "Wolves",
+    "status_muted": "Silenced"
   },
   "victory": {
     "village_wins": "Village Wins!",

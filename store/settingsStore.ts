@@ -15,6 +15,13 @@ interface SettingsState {
     wakeOrder: 'standard' | 'custom';
     sorcierePots: { heal: number; poison: number };
     usualPlayers: string[];
+    // Addendum A role settings
+    loupNoirInfectionEnabled: boolean;       // default false
+    loupRougeCanBlockWolves: boolean;        // default true
+    loupRougeCanBlockSelf: boolean;          // default false
+    commissaireRevealsRole: boolean;         // default false
+    commissaireCanInterrogateWolves: boolean; // default true
+    commissaireCanInterrogateSelf: boolean;   // default false
 }
 
 interface SettingsActions {
@@ -33,6 +40,13 @@ interface SettingsActions {
     addUsualPlayers: (names: string[]) => void;
     removeUsualPlayer: (name: string) => void;
     setUsualPlayers: (players: string[]) => void;
+    // Addendum A setters
+    setLoupNoirInfectionEnabled: (v: boolean) => void;
+    setLoupRougeCanBlockWolves: (v: boolean) => void;
+    setLoupRougeCanBlockSelf: (v: boolean) => void;
+    setCommissaireRevealsRole: (v: boolean) => void;
+    setCommissaireCanInterrogateWolves: (v: boolean) => void;
+    setCommissaireCanInterrogateSelf: (v: boolean) => void;
 }
 
 type SettingsStore = SettingsState & SettingsActions;
@@ -52,6 +66,13 @@ export const useSettingsStore = create<SettingsStore>()(
             wakeOrder: 'standard',
             sorcierePots: { heal: 2, poison: 2 },
             usualPlayers: [],
+            // Addendum A defaults
+            loupNoirInfectionEnabled: false,
+            loupRougeCanBlockWolves: true,
+            loupRougeCanBlockSelf: false,
+            commissaireRevealsRole: false,
+            commissaireCanInterrogateWolves: true,
+            commissaireCanInterrogateSelf: false,
 
             setTheme: (theme) => set({ theme }),
             toggleSound: () => set(s => ({ soundEnabled: !s.soundEnabled })),
@@ -77,6 +98,13 @@ export const useSettingsStore = create<SettingsStore>()(
                 usualPlayers: s.usualPlayers.filter(n => n !== name)
             })),
             setUsualPlayers: (players) => set({ usualPlayers: players }),
+            // Addendum A setters
+            setLoupNoirInfectionEnabled: (v) => set({ loupNoirInfectionEnabled: v }),
+            setLoupRougeCanBlockWolves: (v) => set({ loupRougeCanBlockWolves: v }),
+            setLoupRougeCanBlockSelf: (v) => set({ loupRougeCanBlockSelf: v }),
+            setCommissaireRevealsRole: (v) => set({ commissaireRevealsRole: v }),
+            setCommissaireCanInterrogateWolves: (v) => set({ commissaireCanInterrogateWolves: v }),
+            setCommissaireCanInterrogateSelf: (v) => set({ commissaireCanInterrogateSelf: v }),
         }),
         {
             name: 'settings-storage',

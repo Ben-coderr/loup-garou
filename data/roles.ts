@@ -57,10 +57,32 @@ export const ROLES: Role[] = [
         name: 'Loup Noir',
         nameKey: 'role.loup_noir',
         faction: 'werewolf',
-        nightOrder: 6,
-        description: "Chaque nuit, après le choix de la victime par les Loups, le Loup Noir peut infecter cette victime au lieu de la tuer. La victime infectée rejoint secrètement le camp des Loups.",
-        actionPrompt: 'Loup Noir : la victime est désignée. Infecter plutôt que tuer ? (la victime reste en vie mais rejoint les Loups)',
+        nightOrder: 5.1, // position 5b — solo wake after Loup Rouge (5a), before GML (5c)
+        description: "Chaque nuit après le vote des Loups, le Loup Noir peut silencier un joueur (🔇). Avec le variant Infection activé, il peut aussi infecter la victime des Loups.",
+        actionPrompt: 'Loup Noir : choisissez un joueur à silencier ce soir (ou passez).',
         icon: 'skull',
+        maxCount: 1,
+    },
+    {
+        id: 'loup_rouge',
+        name: 'Loup Rouge',
+        nameKey: 'role.loup_rouge',
+        faction: 'werewolf',
+        nightOrder: 5.05, // position 5a — after Wolf pack (5), before Loup Noir (5.1)
+        description: "Chaque nuit après le vote des Loups, le Loup Rouge choisit secrètement un joueur à bloquer. Ce joueur ne pourra pas utiliser son pouvoir cette nuit.",
+        actionPrompt: 'Loup Rouge : choisissez un joueur à bloquer cette nuit (ou passez).',
+        icon: 'ban',
+        maxCount: 1,
+    },
+    {
+        id: 'loup_bleu',
+        name: 'Loup Bleu',
+        nameKey: 'role.loup_bleu',
+        faction: 'werewolf',
+        nightOrder: 5, // wakes ONLY with the Wolf pack — no individual solo panel
+        description: "Le Loup Bleu est un Loup-Garou qui trompe la Voyante : la première fois qu'elle l'inspecte, elle voit un Villageois. La deuxième inspection révèle sa vraie nature.",
+        actionPrompt: "Loup Bleu : se réveille avec la meute. Pas d'action solo.",
+        icon: 'eye-off',
         maxCount: 1,
     },
     {
@@ -68,7 +90,7 @@ export const ROLES: Role[] = [
         name: 'Grand Méchant Loup',
         nameKey: 'role.grand_mechant_loup',
         faction: 'werewolf',
-        nightOrder: 8,
+        nightOrder: 5.2, // position 5c — after Loup Noir (5.1)
         description: "Tant qu'aucun Loup n'est mort, le Grand Méchant Loup peut choisir une deuxième victime chaque nuit. S'il meurt ou qu'un Loup meurt, ce pouvoir disparaît.",
         actionPrompt: 'Grand Méchant Loup : choisissez une DEUXIÈME victime (en plus de celle des Loups).',
         icon: 'flame',
@@ -87,6 +109,17 @@ export const ROLES: Role[] = [
     },
 
     // ─── VILLAGER ROLES WITH NIGHT POWERS ───
+    {
+        id: 'commissaire',
+        name: 'Commissaire',
+        nameKey: 'role.commissaire',
+        faction: 'villager',
+        nightOrder: 3.5, // position 3.5 — after Salvateur (3), before Voyante (4)
+        description: "Chaque nuit, le Commissaire interroge secrètement un joueur, le bloquant et l'empêchant d'utiliser son pouvoir. Avec le variant Révèle le Rôle activé, il sait aussi quel rôle a été bloqué.",
+        actionPrompt: 'Commissaire : choisissez un joueur à interroger (bloquer) cette nuit (ou passez).',
+        icon: 'shield',
+        maxCount: 1,
+    },
     {
         id: 'seer',
         name: 'Voyante',

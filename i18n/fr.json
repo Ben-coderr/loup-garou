@@ -22,8 +22,18 @@
     },
     "loup_noir": {
       "name": "Loup Noir",
-      "description": "Chaque nuit, après le choix de la victime par les Loups, le Loup Noir peut infecter cette victime au lieu de la tuer. La victime infectée rejoint secrètement le camp des Loups.",
-      "action_prompt": "Loup Noir : la victime est désignée. Infecter plutôt que tuer ? (la victime reste en vie mais rejoint les Loups)"
+      "description": "Chaque nuit après que les Loups ont choisi leur victime, le Loup Noir peut silencier un joueur (🔇). Avec le Variant Infection activé, il peut également infecter la victime des Loups au lieu de la tuer.",
+      "action_prompt": "Loup Noir : choisissez un joueur à silencier cette nuit, puis infecter la victime ? (si le variant est activé)"
+    },
+    "loup_rouge": {
+      "name": "Loup Rouge",
+      "description": "Chaque nuit après le vote des Loups, le Loup Rouge choisit secrètement un joueur à bloquer. Ce joueur ne peut pas utiliser son pouvoir cette nuit.",
+      "action_prompt": "Loup Rouge : choisissez un joueur à bloquer cette nuit (ou passez)."
+    },
+    "loup_bleu": {
+      "name": "Loup Bleu",
+      "description": "Le Loup Bleu est un Loup-Garou qui trompe la Voyante : la première fois qu'elle l'inspecte, elle voit un Villageois. La deuxième inspection révèle la vérité.",
+      "action_prompt": "Loup Bleu : se réveille avec la meute. Pas d'action solo."
     },
     "grand_mechant_loup": {
       "name": "Grand Méchant Loup",
@@ -155,6 +165,11 @@
       "description": "Un villageois ordinaire lié par Cupidon. Si l'autre Amoureux meurt, ce joueur meurt aussi.",
       "action_prompt": "Pas d'action spéciale."
     },
+    "commissaire": {
+      "name": "Commissaire",
+      "description": "Chaque nuit, le Commissaire interroge secrètement un joueur, l'empêchant d'utiliser son pouvoir. Avec le variant Révèle le Rôle activé, le Meneur voit aussi privément le rôle de la cible.",
+      "action_prompt": "Commissaire : choisissez un joueur à interroger (bloquer) cette nuit (ou passez)."
+    },
     "villager": {
       "name": "Villageois",
       "description": "Un simple villageois sans pouvoir spécial. Utilise la logique et la persuasion pour identifier les Loups-Garous.",
@@ -167,7 +182,11 @@
     "witch_heal": "La Sorcière a utilisé sa potion de guérison pour sauver une vie.",
     "witch_poison": "La Sorcière a utilisé sa potion de poison sur {player}.",
     "hunter_kill": "{player} s'est vengé en tuant {target}.",
-    "lover_died": "{player} est mort de chagrin suite à la mort de son amoureux(se)."
+    "lover_died": "{player} est mort de chagrin suite à la mort de son amoureux(se).",
+    "block_private": "{name} a été bloqué(e) par {role} et n'a pas pu utiliser son pouvoir.",
+    "mute_public": "{name} a été silencié(e) et ne peut pas parler aujourd'hui.",
+    "false_inspect_private": "La Voyante a inspecté {name} — affiché comme Villageois (faux résultat).",
+    "true_inspect_private": "La Voyante a inspecté {name} — vrai résultat Loup révélé (premier résultat était faux)."
   },
   "settings": {
     "title": "Paramètres",
@@ -203,7 +222,16 @@
     "import_game": "Importer l'Ètat du Jeu",
     "theme_dark": "Sombre",
     "theme_light": "Clair",
-    "theme_high_contrast": "Contraste Élevé"
+    "theme_high_contrast": "Contraste Élevé",
+    "loup_noir_section": "Loup Noir",
+    "infection_variant": "Variant Infection (désactivé par défaut)",
+    "loup_rouge_section": "Loup Rouge",
+    "can_block_wolves": "Peut Bloquer les Loups",
+    "can_block_self": "Peut se Bloquer lui-même",
+    "commissaire_section": "Commissaire",
+    "reveals_role": "Révèle le Rôle lors de l'Interrogatoire",
+    "can_interrogate_wolves": "Peut Interroger les Loups",
+    "can_interrogate_self": "Peut s'Interroger lui-même"
   },
   "setup": {
     "title": "Roster des Joueurs",
@@ -306,7 +334,18 @@
     "target_12": "Cible 1: {t1} · Cible 2: {t2}",
     "select_target_2": "Sélectionnez la 2e cible",
     "select_target_1": "Sélectionnez la 1ère cible",
-    "select_target": "Sélectionnez une cible :"
+    "select_target": "Sélectionnez une cible :",
+    "blocked_message": "Votre pouvoir est bloqué cette nuit.",
+    "loup_noir_mute_prompt": "Sélectionnez un joueur à silencier cette nuit.",
+    "loup_noir_mute_skip": "Passer — ne silencier personne",
+    "loup_noir_infect_btn": "Infecter (variant activé)",
+    "commissaire_prompt": "Sélectionnez un joueur à interroger.",
+    "commissaire_skip": "Passer — ne pas interroger",
+    "commissaire_reveal_role": "Rôle de la cible : {role}",
+    "commissaire_cupidon_warn": "Bloquer Cupidon la Nuit 1 signifie qu'aucun Amoureux ne sera jamais lié. C'est permanent. Confirmer ?",
+    "commissaire_voleur_warn": "Bloquer le Voleur la Nuit 1 signifie qu'il ne pourra jamais échanger ses cartes. C'est permanent. Confirmer ?",
+    "loup_rouge_prompt": "Sélectionnez un joueur à bloquer cette nuit.",
+    "loup_rouge_skip": "Passer — ne bloquer personne"
   },
   "day_screen": {
     "day_badge": "Jour {round}",
@@ -379,7 +418,8 @@
     "no_events": "Aucun événement pour le moment",
     "villagers": "Villageois",
     "total_alive": "{total} en vie",
-    "wolves": "Loups"
+    "wolves": "Loups",
+    "status_muted": "Silencié"
   },
   "victory": {
     "village_wins": "Le Village Gagne !",

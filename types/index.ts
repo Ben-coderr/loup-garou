@@ -41,6 +41,19 @@ export interface Player {
   canVote: boolean;             // false after Idiot du Village reveal
   elderLives: number;           // Ancien: starts at 2, decrements on wolf attack
   elderPowerLost: boolean;      // true after Ancien killed by village vote
+
+  // ─── Addendum A: shared blocking system ───
+  isBlockedTonight: boolean;    // cleared at start of each night
+  blockedByRole: string | null; // 'loup_rouge' | 'commissaire' | null
+  blockAppliedNight: number | null;
+
+  // ─── Addendum A: mute (Loup Noir v1.1) ───
+  isMuted: boolean;             // cleared after day vote resolves
+  mutedByNight: number | null;  // which night the mute was applied
+
+  // ─── Addendum A: Loup Bleu passive deception ───
+  hasBeenInspectedOnce: boolean; // false until first Voyante inspection; then permanently true
+  falseResultShown: boolean;     // true after first inspection returns fake Villager
 }
 
 export interface WitchPotions {
@@ -84,7 +97,12 @@ export type GameEventType =
   | 'vote_block'
   | 'elder_hit'
   | 'thief_swap'
-  | 'protection';
+  | 'protection'
+  // Addendum A new event types
+  | 'block'          // Loup Rouge or Commissaire blocks a player
+  | 'mute'           // Loup Noir mutes a player
+  | 'false_inspect'  // Voyante sees Loup Bleu as Villager (first inspection)
+  | 'true_inspect';  // Voyante sees Loup Bleu as Werewolf (second+ inspection)
 
 export interface GameEvent {
   id: string;
@@ -134,6 +152,12 @@ export interface GameState {
   whiteWolfActedThisRound: boolean;       // Loup Blanc every-other-night tracking
   secondKillTargetId: string | null;      // Grand Méchant Loup's second kill target
 
+  // Addendum A mechanics
+  muteTargetId: string | null;            // Loup Noir v1.1 — who is muted this night
+  muteUsedCount: number;                  // total times Loup Noir has used mute (unlimited)
+  blockTargetId: string | null;           // Loup Rouge — who is blocked this night
+  interrogationTargetId: string | null;   // Commissaire — who is interrogated this night
+
   // Records
   nightActions: NightAction[];
   voteRecords: VoteRecord[];
@@ -148,6 +172,16 @@ export interface GameState {
   pendingEliminationReveals: string[];
   pendingHunterKill: string | null;
   voyanteInspections: Record<string, string>;
+  seerInspectionDetails: SeerInspection[]; // Addendum A: full inspection history including fake results
+}
+
+// Addendum A: full seer inspection record
+export interface SeerInspection {
+  targetId: string;
+  roleSlug: string;
+  faction: string;
+  nightNumber: number;
+  isFake: boolean;
 }
 
 export interface GameSnapshot {

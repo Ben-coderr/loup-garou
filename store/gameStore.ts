@@ -12,6 +12,7 @@ import {
     Faction,
     GameMode,
     GameEventType,
+    SeerInspection,
 } from '../types';
 import {
     autoBalance,
@@ -42,6 +43,16 @@ function makePlayer(name: string): Player {
         canVote: true,
         elderLives: 2,
         elderPowerLost: false,
+        // Addendum A: blocking system
+        isBlockedTonight: false,
+        blockedByRole: null,
+        blockAppliedNight: null,
+        // Addendum A: mute
+        isMuted: false,
+        mutedByNight: null,
+        // Addendum A: Loup Bleu
+        hasBeenInspectedOnce: false,
+        falseResultShown: false,
     };
 }
 
@@ -73,6 +84,12 @@ const initialState: GameState = {
     borisDesignatedVoters: null,
     whiteWolfActedThisRound: false,
     secondKillTargetId: null,
+    // Addendum A mechanics
+    muteTargetId: null,
+    muteUsedCount: 0,
+    blockTargetId: null,
+    interrogationTargetId: null,
+    seerInspectionDetails: [],
     nightActions: [],
     voteRecords: [],
     events: [],
@@ -129,7 +146,17 @@ interface GameActions {
     markWithRaven: (playerId: string) => void;          // Corbeau
     setSecondKillTarget: (playerId: string | null) => void; // Grand Méchant Loup
     triggerWhiteWolfKill: (playerId: string) => void;   // Loup Blanc solo kill
-    clearNightStatuses: () => void;                     // Clear isProtected, etc. at dawn
+    clearNightStatuses: () => void;                     // Clear isProtected + block flags at night start
+
+    // Addendum A Night mechanics
+    blockPlayer: (targetId: string, byRole: string) => void; // Loup Rouge / Commissaire
+    mutePlayer: (targetId: string, night: number) => void;   // Loup Noir v1.1
+    clearMuteAfterVote: () => void;                           // Called at end of day vote phase
+    setMuteTarget: (targetId: string | null) => void;
+    setBlockTarget: (targetId: string | null) => void;
+    setInterrogationTarget: (targetId: string | null) => void;
+    addSeerInspectionDetail: (inspection: SeerInspection) => void;
+    setLoupBleuInspected: (targetId: string) => void;        // Marks Loup Bleu after first inspection
 
     // Day / Vote
     recordVote: (candidateId: string, voterIds: string[]) => void;
@@ -507,8 +534,112 @@ export const useGameStore = create<GameStore>((set, get) => ({
     },
 
     clearNightStatuses: () => {
+        // Resets all per-night status flags at the start of every night.
+        // BLOCK state is cleared here (startNight calls this) — it is never cleared at day_start.
+        // The day dashboard always renders AFTER this runs on the FOLLOWING night, so
+        // isBlockedTonight is always false by the time the day dashboard shows.
         set(s => ({
-            players: s.players.map(p => ({ ...p, isProtected: false })),
+            players: s.players.map(p => ({
+                ...p,
+                isProtected: false,
+                isBlockedTonight: false,
+                blockedByRole: null,
+                blockAppliedNight: null,
+            })),
+            blockTargetId: null,
+            interrogationTargetId: null,
+            muteTargetId: null,
+        }));
+    },
+
+    // ─── Addendum A: BLOCKING SYSTEM ───
+
+    blockPlayer: (targetId: string, byRole: string) => {
+        const state = get();
+        const target = state.players.find(p => p.id === targetId);
+        if (!target) return;
+        // If already blocked (by another role), is_blocked_tonight is already true.
+        // Second block write is a no-op on the boolean, but we still log the event separately.
+        set(s => ({
+            players: s.players.map(p =>
+                p.id === targetId
+                    ? {
+                        ...p,
+                        isBlockedTonight: true,
+                        // Only set blockedByRole if not already set (first blocker wins for display)
+                        blockedByRole: p.blockedByRole ?? byRole,
+                        blockAppliedNight: s.currentRound,
+                    }
+                    : p
+            ),
+        }));
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'night',
+            type: 'block',
+            description: `${target.name} was blocked by ${byRole}.`,
+            playerId: targetId,
+            roleId: byRole,
+            isPublic: false, // PRIVATE — never shown in public Night Summary lines
+        });
+    },
+
+    mutePlayer: (targetId: string, night: number) => {
+        const target = get().players.find(p => p.id === targetId);
+        if (!target) return;
+        set(s => ({
+            muteTargetId: targetId,
+            muteUsedCount: s.muteUsedCount + 1,
+            players: s.players.map(p =>
+                p.id === targetId ? { ...p, isMuted: true, mutedByNight: night } : p
+            ),
+        }));
+        get().addEvent({
+            round: get().currentRound,
+            phase: 'night',
+            type: 'mute',
+            description: `${target.name} has been silenced and may not speak today.`,
+            playerId: targetId,
+            isPublic: true, // PUBLIC — shown at start of Day Summary
+        });
+    },
+
+    clearMuteAfterVote: () => {
+        // Called at the END of the day phase, after vote resolves.
+        // Mute clears at end-of-day, NOT at start of next night.
+        set(s => ({
+            muteTargetId: null,
+            players: s.players.map(p => ({
+                ...p,
+                isMuted: false,
+                mutedByNight: null,
+            })),
+        }));
+    },
+
+    setMuteTarget: (targetId: string | null) => {
+        set({ muteTargetId: targetId });
+    },
+
+    setBlockTarget: (targetId: string | null) => {
+        set({ blockTargetId: targetId });
+    },
+
+    setInterrogationTarget: (targetId: string | null) => {
+        set({ interrogationTargetId: targetId });
+    },
+
+    addSeerInspectionDetail: (inspection: SeerInspection) => {
+        set(s => ({ seerInspectionDetails: [...s.seerInspectionDetails, inspection] }));
+    },
+
+    setLoupBleuInspected: (targetId: string) => {
+        set(s => ({
+            players: s.players.map(p =>
+                p.id === targetId
+                    ? { ...p, hasBeenInspectedOnce: true, falseResultShown: true }
+                    : p
+            ),
         }));
     },
 
@@ -567,6 +698,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
             }));
         }
 
+        // CHASSEUR EXCEPTION: The Hunter's last-shot trigger is a DEATH-triggered ability,
+        // not a proactive night action. It fires regardless of is_blocked_tonight.
+        // Loup Rouge and Commissaire cannot suppress this — the Hunter always shoots on death.
         if (role === 'hunter' || role === 'chasseur') {
             set({ pendingHunterKill: playerId });
         }
@@ -800,8 +934,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
         set({ 
             ...initialState,
             witchPotions: { healUsed: false, poisonUsed: false, healCharges: sorcierePots.heal, poisonCharges: sorcierePots.poison }
-        });
-    },
         });
     },
 
