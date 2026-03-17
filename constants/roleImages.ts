@@ -13,7 +13,7 @@ const ROLE_IMAGE_MAP: Record<string, any> = {
     // ─── Werewolves ───
     werewolf: require('../assets/roles/simple_loup_garou.png'),
     simple_loup_garou: require('../assets/roles/simple_loup_garou.png'),
-    loup_noir: require('../assets/roles/loup_noir.png'),
+    loup_noir: require('../assets/roles/loup_noire.png'),
     loup_blanc: require('../assets/roles/loup_blanc.png'),
     grand_mechant_loup: require('../assets/roles/grand_mechant_loup.png'),
     infect_pere_des_loups: require('../assets/roles/infect_pere_des_loups.png'),
