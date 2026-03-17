@@ -47,7 +47,7 @@ const ROLE_IMAGE_MAP: Record<string, any> = {
     idiot_du_village: require('../assets/roles/idiot_du_village.png'),
     scapegoat: require('../assets/roles/bouc_emissaire.png'),
     bouc_emissaire: require('../assets/roles/bouc_emissaire.png'),
-    fox: require('../assets/roles/simple_villageois.png'), // no dedicated image
+    fox: require('../assets/roles/fox.jpg'),
     bear_tamer: require('../assets/roles/montreur_dours.png'),
     montreur_dours: require('../assets/roles/montreur_dours.png'),
     stuttering_judge: require('../assets/roles/juge_begue.png'),
