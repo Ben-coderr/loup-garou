@@ -19,9 +19,9 @@ const ROLE_IMAGE_MAP: Record<string, any> = {
     infect_pere_des_loups: require('../assets/roles/infect_pere_des_loups.png'),
     loup_garou_blanc: require('../assets/roles/loup_garou_blanc.png'),
     loup_garou_voyant: require('../assets/roles/loup_garou_voyant.png'),
-    // Addendum A new wolf roles (TODO: replace with dedicated images when available)
-    loup_rouge: require('../assets/roles/simple_loup_garou.png'),  // TODO: role_loup_rouge.png
-    loup_bleu:  require('../assets/roles/simple_loup_garou.png'),  // TODO: role_loup_bleu.png
+    // Addendum A new wolf roles
+    loup_rouge: require('../assets/roles/loup_rouge.png'),
+    loup_bleu:  require('../assets/roles/loup_bleu.png'),
 
     // Existing mapped role IDs → images
     white_werewolf: require('../assets/roles/loup_blanc.png'),
@@ -72,8 +72,8 @@ const ROLE_IMAGE_MAP: Record<string, any> = {
     // ─── New v3.0 roles ───
     corbeau: require('../assets/roles/corbeau.png'),
     joueur_de_flute: require('../assets/roles/joueur_de_flute.png'),
-    // Addendum A: Commissaire (Villager faction, TODO: replace with role_commissaire.png)
-    commissaire: require('../assets/roles/simple_villageois.png'),  // TODO: role_commissaire.png
+    // Addendum A: Commissaire (Villager faction)
+    commissaire: require('../assets/roles/commissaire.png'),
 
     // ─── Solo roles ───
     pied_piper: require('../assets/roles/joueur_de_flute.png'),
