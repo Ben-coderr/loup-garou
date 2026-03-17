@@ -7,7 +7,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "build:android-release": "export JAVA_HOME=$(/usr/libexec/java_home -v 23) && export ANDROID_HOME=$HOME/Library/Android/sdk && export NODE_BINARY=$HOME/.nvm/versions/node/v22.13.1/bin/node && export PATH=$HOME/.nvm/versions/node/v22.13.1/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/tools:$PATH && npx expo prebuild --platform android --no-install && cd android && ./gradlew --stop && ./gradlew clean && ./gradlew assembleRelease"
+    "build:android-release": "./scripts/fix-android-codegen.sh && export JAVA_HOME=$(/usr/libexec/java_home -v 23) && export ANDROID_HOME=$HOME/Library/Android/sdk && export NODE_BINARY=$HOME/.nvm/versions/node/v22.13.1/bin/node && export PATH=$HOME/.nvm/versions/node/v22.13.1/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/tools:$PATH && npx expo prebuild --platform android --no-install && cd android && ./gradlew --stop && ./gradlew clean -x :app:externalNativeBuildCleanRelease -x :app:externalNativeBuildCleanDebug && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.4.2",

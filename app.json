@@ -27,7 +27,14 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#001F7A"
       },
-      "package": "com.loupgarou.leader"
+      "package": "com.loupgarou.leader",
+      "permissions": [
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_WIFI_STATE",
+        "CHANGE_WIFI_MULTICAST_STATE",
+        "INTERNET"
+      ],
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png",
