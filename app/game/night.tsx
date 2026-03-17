@@ -168,9 +168,29 @@ export default function NightScreen() {
             case 'thief':
             case 'voleur': {
                 if (selectedTarget && currentRound === 1) {
-                    swapPlayerRole(selectedTarget, selectedTarget);
-                    // Actually swap with the chosen spare card slug
-                    recordNightAction(currentRole.id, selectedTarget, 'swapped card');
+                    const thiefPlayer = players.find(p => assignedRoles[p.id] === 'voleur' || assignedRoles[p.id] === 'thief');
+                    if (thiefPlayer) {
+                        swapPlayerRole(thiefPlayer.id, selectedTarget);
+                        recordNightAction(currentRole.id, selectedTarget, `swapped card to ${selectedTarget}`);
+                    }
+                }
+                break;
+            }
+
+            // ─── WITCH ───
+            case 'witch': {
+                if (selectedTarget) {
+                    useWitchPoison(selectedTarget);
+                    recordNightAction(currentRole.id, selectedTarget, 'poisoned victim');
+                    addEvent({
+                        round: currentRound, phase: 'night', type: 'night_action',
+                        description: t('night_screen.investigate_log', {
+                            roleName: t(`roles.witch.name` as TranslationKey),
+                            playerName: players.find(p => p.id === selectedTarget)?.name || '',
+                            faction: 'poisoned'
+                        }),
+                        playerId: selectedTarget, isPublic: false,
+                    });
                 }
                 break;
             }
@@ -294,6 +314,7 @@ export default function NightScreen() {
     const targetPool = isSalvateur ? salvateurAvailable
         : isLoupBlanc ? loupBlancTargets
         : isWerewolfFaction ? werewolfTargets
+        : isWitch ? alivePlayers.filter(p => !witchPotions.poisonUsed && witchPotions.poisonCharges > 0)
         : alivePlayers;
 
     // Confirm disabled logic

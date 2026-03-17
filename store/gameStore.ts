@@ -535,8 +535,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
         // Check Salvateur protection
         const player = state.players.find(p => p.id === playerId);
         if (player?.isProtected && phase === 'night') {
-            // Protected — skip elimination, clear victim
-            set({ werewolfVictimId: null });
+            // Protected — skip elimination
+            if (state.werewolfVictimId === playerId) {
+                set({ werewolfVictimId: null });
+            }
             get().addEvent({
                 round: state.currentRound,
                 phase: 'night',
@@ -798,6 +800,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         set({ 
             ...initialState,
             witchPotions: { healUsed: false, poisonUsed: false, healCharges: sorcierePots.heal, poisonCharges: sorcierePots.poison }
+        });
+    },
         });
     },
 
