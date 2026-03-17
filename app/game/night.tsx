@@ -1,15 +1,17 @@
 import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { ROLE_MAP } from '../../data/roles';
 import { PlayerCard } from '../../components/game/PlayerCard';
 import { VoyanteCard } from '../../components/game/VoyanteCard';
+import { BlockedUI } from '../../components/game/BlockedUI';
 import { Button } from '../../components/ui/Button';
 import { getRoleImage } from '../../constants/roleImages';
 import { GameOverlays } from '../../components/game/GameOverlays';
@@ -33,7 +35,18 @@ export default function NightScreen() {
         grandMechantLoupEnabled, charmedPlayers,
         disableGrandMechantLoup, winningFaction,
         voyanteInspections, addVoyanteInspection,
+        // Addendum A
+        mutePlayer, blockPlayer,
+        setMuteTarget, setBlockTarget, setInterrogationTarget,
+        addSeerInspectionDetail, setLoupBleuInspected,
+        seerInspectionDetails,
     } = useGameStore();
+    const {
+        loupNoirInfectionEnabled,
+        loupRougeCanBlockWolves, loupRougeCanBlockSelf,
+        commissaireCanInterrogateWolves, commissaireCanInterrogateSelf,
+        commissaireRevealsRole,
+    } = useSettingsStore();
 
     // Auto-win routing
     React.useEffect(() => {
@@ -87,17 +100,42 @@ export default function NightScreen() {
                 break;
             }
 
-            // ─── LOUP NOIR ───
+            // ─── LOUP NOIR v1.1 ───
             case 'loup_noir': {
-                if (infectMode && werewolfVictimId) {
-                    infectPlayer(werewolfVictimId);
-                    recordNightAction(currentRole.id, werewolfVictimId, 'infected');
+                // Step 1: mute (always available, unlimited)
+                if (selectedTarget) {
+                    mutePlayer(selectedTarget, currentRound);
+                    recordNightAction(currentRole.id, selectedTarget, 'muted');
                 } else {
-                    // No action — victim stays as chosen by wolves
-                    recordNightAction(currentRole.id, undefined, muteActive ? 'muted' : 'skip');
+                    recordNightAction(currentRole.id, undefined, 'skip_mute');
+                }
+                // Step 2: infection variant (only if setting is ON and victim chosen)
+                if (loupNoirInfectionEnabled && infectMode && werewolfVictimId) {
+                    infectPlayer(werewolfVictimId);
                 }
                 setInfectMode(false);
                 setMuteActive(false);
+                setSelectedTarget(null);
+                break;
+            }
+
+            // ─── LOUP ROUGE v1.0 (position 5a) ───
+            case 'loup_rouge': {
+                if (selectedTarget) {
+                    blockPlayer(selectedTarget, 'loup_rouge');
+                    recordNightAction(currentRole.id, selectedTarget, 'blocked');
+                }
+                setSelectedTarget(null);
+                break;
+            }
+
+            // ─── COMMISSAIRE v1.0 (position 3.5) ───
+            case 'commissaire': {
+                if (selectedTarget) {
+                    blockPlayer(selectedTarget, 'commissaire');
+                    recordNightAction(currentRole.id, selectedTarget, 'interrogated');
+                }
+                setSelectedTarget(null);
                 break;
             }
 
@@ -125,20 +163,57 @@ export default function NightScreen() {
                 break;
             }
 
-            // ─── VOYANTE / SEER ───
+            // ─── VOYANTE / SEER (with Loup Bleu deception) ───
             case 'seer':
             case 'mystic_wolf': {
                 if (selectedTarget) {
+                    const targetPlayer = players.find(p => p.id === selectedTarget);
                     const targetRole = ROLE_MAP[assignedRoles[selectedTarget]];
-                    const faction = targetRole?.faction || 'villager';
-                    recordNightAction(currentRole.id, selectedTarget, `faction: ${faction}`);
-                    // v3.0: Add inspection to tracking for next night if skipped
-                    if (!voyanteInspections[selectedTarget]) {
-                        addVoyanteInspection(selectedTarget, assignedRoles[selectedTarget]);
+                    const trueRoleId = assignedRoles[selectedTarget];
+                    const isLoupBleuTarget = trueRoleId === 'loup_bleu';
+
+                    let displayedFaction: string;
+                    let isFake = false;
+                    let eventType: 'false_inspect' | 'true_inspect' | 'night_action' = 'night_action';
+
+                    if (isLoupBleuTarget && !targetPlayer?.hasBeenInspectedOnce) {
+                        // FIRST inspection of Loup Bleu: show fake Villager result
+                        displayedFaction = 'villager';
+                        isFake = true;
+                        eventType = 'false_inspect';
+                        setLoupBleuInspected(selectedTarget);
+                    } else if (isLoupBleuTarget && targetPlayer?.hasBeenInspectedOnce) {
+                        // SECOND+ inspection of Loup Bleu: show true Werewolf result
+                        displayedFaction = 'werewolf';
+                        isFake = false;
+                        eventType = 'true_inspect';
+                    } else {
+                        displayedFaction = targetRole?.faction || 'villager';
                     }
+
+                    recordNightAction(currentRole.id, selectedTarget, `faction: ${displayedFaction}`);
+
+                    // Update voyanteInspections with final (possibly fake) result shown
+                    if (!voyanteInspections[selectedTarget]) {
+                        addVoyanteInspection(selectedTarget, trueRoleId);
+                    }
+
+                    // Store full inspection record (including fake flag) for Loup Bleu
+                    addSeerInspectionDetail({
+                        targetId: selectedTarget,
+                        roleSlug: trueRoleId,
+                        faction: displayedFaction,
+                        nightNumber: currentRound,
+                        isFake,
+                    });
+
                     addEvent({
-                        round: currentRound, phase: 'night', type: 'night_action',
-                        description: t('night_screen.investigate_log', { roleName: t(`roles.${currentRole.id}.name` as TranslationKey), playerName: players.find(p => p.id === selectedTarget)?.name || '', faction }),
+                        round: currentRound, phase: 'night', type: eventType,
+                        description: t('night_screen.investigate_log', {
+                            roleName: t(`roles.${currentRole.id}.name` as TranslationKey),
+                            playerName: targetPlayer?.name || '',
+                            faction: displayedFaction,
+                        }),
                         playerId: selectedTarget, isPublic: false,
                     });
                 }
@@ -282,6 +357,8 @@ export default function NightScreen() {
 
     // ─── Per-role special UI helpers ───
     const isLoupNoir = currentRole?.id === 'loup_noir';
+    const isLoupRouge = currentRole?.id === 'loup_rouge';
+    const isCommissaire = currentRole?.id === 'commissaire';
     const isLoupBlanc = currentRole?.id === 'loup_blanc' || currentRole?.id === 'white_werewolf';
     const isGML = currentRole?.id === 'grand_mechant_loup';
     const isWerewolfFaction = currentRole?.id === 'werewolf' || currentRole?.id === 'alpha_werewolf' || currentRole?.id === 'wolf_cub';
@@ -293,6 +370,10 @@ export default function NightScreen() {
     const isWitch = currentRole?.id === 'witch';
     const isSeer = currentRole?.id === 'seer' || currentRole?.id === 'mystic_wolf';
     const needsTwoTargets = isCupid || isFlute;
+
+    // Addendum A: is the current role's player blocked?
+    const currentRolePlayer = currentRole ? players.find(p => assignedRoles[p.id] === currentRole.id) : null;
+    const isCurrentRoleBlocked = currentRolePlayer?.isBlockedTonight ?? false;
 
     // Salvateur: filtered players (can't repeat last night)
     const salvateurAvailable = alivePlayers.filter(p => p.id !== salvageurLastProtected);
@@ -311,18 +392,58 @@ export default function NightScreen() {
     // Voleur: spare cards
     const spareCardOptions = voleurSpareCards.filter(Boolean).map(id => ROLE_MAP[id]).filter(Boolean);
 
+    // Addendum A: Loup Rouge allowed targets
+    const loupRougeTargets = alivePlayers.filter(p => {
+        const roleId = assignedRoles[p.id];
+        const role = ROLE_MAP[roleId];
+        const isSelf = currentRolePlayer?.id === p.id;
+        if (isSelf && !loupRougeCanBlockSelf) return false;
+        if (role?.faction === 'werewolf' && !loupRougeCanBlockWolves) return false;
+        return true;
+    });
+    // Commissaire allowed targets
+    const commissaireTargets = alivePlayers.filter(p => {
+        const roleId = assignedRoles[p.id];
+        const role = ROLE_MAP[roleId];
+        const isSelf = currentRolePlayer?.id === p.id;
+        if (isSelf && !commissaireCanInterrogateSelf) return false;
+        if (role?.faction === 'werewolf' && !commissaireCanInterrogateWolves) return false;
+        return true;
+    });
+
     const targetPool = isSalvateur ? salvateurAvailable
         : isLoupBlanc ? loupBlancTargets
         : isWerewolfFaction ? werewolfTargets
         : isWitch ? alivePlayers.filter(p => !witchPotions.poisonUsed && witchPotions.poisonCharges > 0)
+        : isLoupRouge ? loupRougeTargets
+        : isCommissaire ? commissaireTargets
         : alivePlayers;
 
     // Confirm disabled logic
     const canConfirm = (() => {
-        if (isLoupNoir) return true; // always can confirm (infect or skip)
+        if (isLoupNoir) return true;    // always can confirm (mute or skip)
+        if (isLoupRouge) return true;   // skip allowed
+        if (isCommissaire) return true; // skip allowed
         if (isCupid || isFlute) return !!selectedTarget && !!selectedTarget2;
         return !!selectedTarget;
     })();
+
+    // Addendum A: show BlockedUI if current role player is blocked
+    if (isCurrentRoleBlocked && currentRole && (isLoupNoir || isLoupRouge || isCommissaire)) {
+        return (
+            <SafeAreaView style={styles.container}>
+                <BlockedUI
+                    roleId={currentRole.id}
+                    roleName={t(`roles.${currentRole.id}.name` as TranslationKey)}
+                    faction={currentRole.faction}
+                    onClose={() => {
+                        recordNightAction(currentRole.id, undefined, 'blocked_skip');
+                        advanceNightAction();
+                    }}
+                />
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView style={styles.container}>
@@ -379,12 +500,41 @@ export default function NightScreen() {
                     <Text style={styles.specialLabel}>{t('night_action.witch_poison', { charges: witchPotions.poisonCharges })}</Text>
                 )}
 
-                {/* ─── Loup Noir special UI ─── */}
+                {/* ─── Loup Noir v1.1 special UI ─── */}
                 {isLoupNoir && (
                     <View style={styles.specialPanel}>
-                        {werewolfVictimId ? (
+                        {/* Mute picker */}
+                        <Text style={styles.specialLabel}>{t('night_action.loup_noir_mute_prompt')}</Text>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 110 }}>
+                            <View style={{ flexDirection: 'row', gap: Spacing.sm, paddingHorizontal: Spacing.sm }}>
+                                {alivePlayers.map(p => (
+                                    <TouchableOpacity
+                                        key={p.id}
+                                        onPress={() => setSelectedTarget(selectedTarget === p.id ? null : p.id)}
+                                        style={[
+                                            styles.togglePill,
+                                            selectedTarget === p.id && styles.togglePillActive,
+                                        ]}
+                                    >
+                                        <Text style={[styles.toggleText, selectedTarget === p.id && styles.toggleTextActive]}>
+                                            {p.name}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </ScrollView>
+                        <TouchableOpacity
+                            onPress={() => setSelectedTarget(null)}
+                            style={[styles.togglePill, !selectedTarget && styles.togglePillActive, { alignSelf: 'flex-start', marginTop: Spacing.xs }]}
+                        >
+                            <Text style={[styles.toggleText, !selectedTarget && styles.toggleTextActive]}>
+                                {t('night_action.loup_noir_mute_skip')}
+                            </Text>
+                        </TouchableOpacity>
+                        {/* Infection variant — only if setting is ON and a wolf victim was chosen */}
+                        {loupNoirInfectionEnabled && werewolfVictimId && (
                             <>
-                                <Text style={styles.specialLabel}>
+                                <Text style={[styles.specialLabel, { marginTop: Spacing.md }]}>
                                     {t('night_action.wolf_victim', { name: players.find(p => p.id === werewolfVictimId)?.name || '' })}
                                 </Text>
                                 <View style={[styles.toggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -398,17 +548,7 @@ export default function NightScreen() {
                                         style={[styles.togglePill, infectMode && { backgroundColor: Colors.danger + '30', borderColor: Colors.danger }]}
                                         onPress={() => setInfectMode(true)}
                                     >
-                                        <Text style={[styles.toggleText, infectMode && { color: Colors.danger }]}>{t('night_action.wolf_infect_btn')}</Text>
-                                    </TouchableOpacity>
-                                </View>
-                                <View style={styles.toggleRow}>
-                                    <TouchableOpacity
-                                        style={[styles.togglePill, muteActive && styles.togglePillActive]}
-                                        onPress={() => setMuteActive(!muteActive)}
-                                    >
-                                        <Text style={[styles.toggleText, muteActive && styles.toggleTextActive]}>
-                                            {muteActive ? t('night_action.mute_on') : t('night_action.mute_off')}
-                                        </Text>
+                                        <Text style={[styles.toggleText, infectMode && { color: Colors.danger }]}>{t('night_action.loup_noir_infect_btn')}</Text>
                                     </TouchableOpacity>
                                 </View>
                                 {infectMode && (
@@ -417,9 +557,30 @@ export default function NightScreen() {
                                     </Text>
                                 )}
                             </>
-                        ) : (
-                            <Text style={styles.specialLabel}>{t('night_action.no_wolf_victim')}</Text>
                         )}
+                    </View>
+                )}
+
+                {/* ─── Loup Rouge picker ─── */}
+                {isLoupRouge && (
+                    <View style={styles.specialPanel}>
+                        <Text style={styles.specialLabel}>{t('night_action.loup_rouge_prompt')}</Text>
+                    </View>
+                )}
+
+                {/* ─── Commissaire picker ─── */}
+                {isCommissaire && (
+                    <View style={styles.specialPanel}>
+                        <Text style={styles.specialLabel}>{t('night_action.commissaire_prompt')}</Text>
+                        {commissaireRevealsRole && selectedTarget && (() => {
+                            const targetRoleId = assignedRoles[selectedTarget];
+                            const targetRole = ROLE_MAP[targetRoleId];
+                            return (
+                                <Text style={[styles.specialLabel, { color: Colors.primaryLight }]}>
+                                    {t('night_action.commissaire_reveal_role', { role: t(`roles.${targetRoleId}.name` as TranslationKey) })}
+                                </Text>
+                            );
+                        })()}
                     </View>
                 )}
 
