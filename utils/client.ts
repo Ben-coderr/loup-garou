@@ -37,27 +37,35 @@ export async function connectToServer(
 ): Promise<void> {
     const ipsToTry: string[] = [];
 
-    if (code.includes('.')) {
-        ipsToTry.push(code);
-    } else {
-        // High priority targets (Gateway IPs)
-        ipsToTry.push('192.168.43.1');
-        ipsToTry.push('192.168.49.1');
-        ipsToTry.push('172.20.10.1');
+    // 1. High priority targets (Gateway IPs)
+    ipsToTry.push('192.168.43.1'); // Standard Android Hotspot
+    ipsToTry.push('192.168.49.1'); // Android WiFi Direct
+    ipsToTry.push('172.20.10.1');  // iOS Hotspot
+    ipsToTry.push('192.168.1.1');
+    ipsToTry.push('192.168.0.1');
 
-        try {
-            const myIp = await Network.getIpAddressAsync();
-            if (myIp && myIp.includes('.')) {
-                const parts = myIp.split('.');
-                const prefix = `${parts[0]}.${parts[1]}.${parts[2]}`;
-                ipsToTry.push(`${prefix}.1`); // prioritize own gateway
-                // Add remainder of subnet
-                for (let i = 2; i <= 254; i++) {
-                    ipsToTry.push(`${prefix}.${i}`);
-                }
+    // 2. Discover our own subnet
+    try {
+        const myIp = await Network.getIpAddressAsync();
+        if (myIp && myIp.includes('.')) {
+            const parts = myIp.split('.');
+            const prefix = `${parts[0]}.${parts[1]}.${parts[2]}`;
+            // Add gateway and then whole subnet
+            ipsToTry.push(`${prefix}.1`);
+            for (let i = 2; i <= 254; i++) {
+                ipsToTry.push(`${prefix}.${i}`);
             }
-        } catch (e) {}
+        }
+    } catch (e) {
+        console.warn('Discovery: Failed to get own IP, falling back to all common subnets');
     }
+
+    // 3. Fallback common subnets if discovery is restricted
+    ['192.168.43', '192.168.1', '192.168.0', '10.0.2'].forEach(pre => {
+        for (let i = 1; i <= 20; i++) { // try first 20 IPs of each common subnet as fallback
+            ipsToTry.push(`${pre}.${i}`);
+        }
+    });
 
     const uniqueIps = Array.from(new Set(ipsToTry));
 
@@ -65,8 +73,9 @@ export async function connectToServer(
         messageHandler = onMessage;
         disconnectHandler = onDisconnect;
 
-        const batchSize = 40;
+        const batchSize = 25; // Smaller batch size to avoid OS/Router throttling
         let foundSocket: any = null;
+        let totalTried = 0;
 
         for (let i = 0; i < uniqueIps.length; i += batchSize) {
             const batch = uniqueIps.slice(i, i + batchSize);
@@ -92,73 +101,80 @@ export async function connectToServer(
                         isDone = true;
                         clearTimeout(timeoutId);
                         pending--;
+                        totalTried++;
                         checkDone();
                     };
 
+                    // Guard against fast rejection or errors
                     timeoutId = setTimeout(() => {
                         if (!batchResolved) {
                             try { socket?.destroy(); } catch {}
                             markDone();
                         }
-                    }, 1200);
+                    }, 2500); // Increased connection timeout
 
-                    socket = TcpSocket.createConnection({ host: ip, port: SERVER_PORT }, () => {
-                        if (batchResolved) {
-                            try { socket.destroy(); } catch {}
-                            return;
-                        }
+                    try {
+                        socket = TcpSocket.createConnection({ host: ip, port: SERVER_PORT }, () => {
+                            if (batchResolved) {
+                                try { socket.destroy(); } catch {}
+                                return;
+                            }
 
-                        // connected, now ping
-                        const pingMsg: NetworkMessage = { type: 'PING', payload: { code } };
-                        try {
-                            socket.write(JSON.stringify(pingMsg) + '\n');
-                        } catch {}
-                        
-                        clearTimeout(timeoutId);
-                        timeoutId = setTimeout(() => {
-                            if (!batchResolved) {
+                            // connected! now ping
+                            const pingMsg = { type: 'PING', payload: { code } };
+                            try {
+                                socket.write(JSON.stringify(pingMsg) + '\n');
+                            } catch (e) {
                                 try { socket.destroy(); } catch {}
                                 markDone();
+                                return;
                             }
-                        }, 1000);
-                    });
+                            
+                            // Give it time to respond
+                            clearTimeout(timeoutId);
+                            timeoutId = setTimeout(() => {
+                                if (!batchResolved) {
+                                    try { socket.destroy(); } catch {}
+                                    markDone();
+                                }
+                            }, 1500); // 1.5s for PONG
+                        });
 
-                    let buffer = '';
-                    socket.on('data', (data: any) => {
-                        buffer += data.toString();
-                        const lines = buffer.split('\n');
-                        buffer = lines.pop() || '';
+                        let buffer = '';
+                        socket.on('data', (data: any) => {
+                            buffer += data.toString();
+                            const lines = buffer.split('\n');
+                            buffer = lines.pop() || '';
 
-                        lines.forEach((line: string) => {
-                            if (!line.trim()) return;
-                            try {
-                                const msg: NetworkMessage = JSON.parse(line);
-                                if (msg.type === 'PONG') {
-                                    if (msg.payload?.match) {
-                                        // FOUND IT!
-                                        if (!batchResolved) {
-                                            batchResolved = true;
-                                            clearTimeout(timeoutId);
-                                            resBatch(socket);
-                                        }
-                                    } else {
-                                        // Wrong room
-                                        if (!batchResolved) {
+                            lines.forEach((line: string) => {
+                                if (!line.trim() || batchResolved) return;
+                                try {
+                                    const msg = JSON.parse(line);
+                                    if (msg.type === 'PONG') {
+                                        if (msg.payload?.match) {
+                                            if (!batchResolved) {
+                                                batchResolved = true;
+                                                clearTimeout(timeoutId);
+                                                resBatch(socket);
+                                            }
+                                        } else {
                                             try { socket.destroy(); } catch {}
                                             markDone();
                                         }
                                     }
-                                }
-                            } catch (e) {}
+                                } catch (e) {}
+                            });
                         });
-                    });
 
-                    socket.on('error', () => {
-                        if (!batchResolved) {
-                            try { socket.destroy(); } catch {}
-                            markDone();
-                        }
-                    });
+                        socket.on('error', () => {
+                            if (!batchResolved) {
+                                try { socket.destroy(); } catch {}
+                                markDone();
+                            }
+                        });
+                    } catch (e) {
+                        markDone();
+                    }
                 });
             });
 
@@ -169,13 +185,13 @@ export async function connectToServer(
         }
 
         if (!foundSocket) {
-            reject(new Error("Impossible de trouver le salon. Vérifiez le code ou le WiFi/Hotspot."));
+            reject(new Error("Impossible de trouver le salon. Vérifiez le code ou connectez-vous au même Hotspot."));
             return;
         }
 
         clientSocket = foundSocket;
 
-        // Set up infinite listeners for the winning socket
+        // Clean up winning socket listeners
         let buffer = '';
         clientSocket.removeAllListeners();
 
@@ -196,7 +212,7 @@ export async function connectToServer(
         });
 
         clientSocket.on('error', (err: any) => {
-            console.warn('Connected socket error:', err);
+            console.warn('Winning socket error:', err);
             disconnectHandler?.();
         });
 
@@ -204,7 +220,7 @@ export async function connectToServer(
             disconnectHandler?.();
         });
 
-        // Send JOIN
+        // Send JOIN immediately
         const joinMsg: NetworkMessage = {
             type: 'JOIN',
             payload: { name: playerName },
