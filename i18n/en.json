@@ -147,8 +147,8 @@
     },
     "corbeau": {
       "name": "Raven",
-      "description": "Every night, the Raven secretly designates a player to the Master. This player receives +2 votes during the next village vote.",
-      "action_prompt": "Raven: choose a player to mark (+2 votes tomorrow). Keep this secret."
+      "description": "Every day before voting, the Raven secretly designates a player to the Master. This player receives +2 votes.",
+      "action_prompt": "Raven: choose a player to mark (+2 votes today). Keep this secret."
     },
     "joueur_de_flute": {
       "name": "Flute Player",
@@ -247,6 +247,14 @@
     "thief_spares": "Thief — 2 Spare Cards",
     "card_1": "Card 1",
     "card_2": "Card 2",
+    "required": "Required",
+    "thief_spares_desc": "Select the two extra cards available in the box for the Thief to swap with.",
+    "configure_thief": "Configure Thief Spares",
+    "configure_witch": "Configure Witch Potions",
+    "witch_potions_desc": "Select how many potions the Sorcière starts with.",
+    "heal_charges": "Heal Charges",
+    "poison_charges": "Poison Charges",
+    "config_session_thief": "Session Config (Thief Spares Required)",
     "assign_roles": "Assign Roles ({count})",
     "need_roles": "Assign Roles (Need 4+)",
     "no_players": "No players",
@@ -330,7 +338,7 @@
     "gml_prompt": "Choose a 2nd victim (besides Wolves).",
     "flute_tracker": "🎵 Charmed: {charmed}/{total} players",
     "flute_prompt": "Choose 2 players to charm.",
-    "thief_spare": "Spare cards available:",
+    "thief_spare": "Select a spare card to take:",
     "target_12": "Target 1: {t1} · Target 2: {t2}",
     "select_target_2": "Select 2nd target",
     "select_target_1": "Select 1st target",
@@ -361,6 +369,7 @@
     "nominated_count": "{count} nominated",
     "select_suspects": "Select suspects:",
     "go_to_vote": "Proceed to Vote",
+    "corbeau_prompt": "Raven: choose a player to mark (+2 votes today).",
     "vote_badge": "Vote",
     "candidate_count": "Candidate {current}/{total}",
     "votes_against": "Votes against:",
@@ -460,6 +469,7 @@
   },
   "common": {
     "continue": "Continue",
+    "next": "Next",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "hide": "Hide",
