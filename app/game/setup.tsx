@@ -25,8 +25,7 @@ const RosterHeader = React.memo(({
     factionCounts, hasWitch, hasVoleur,
     showConfig, setShowConfig,
     witchPotions, setWitchCharges,
-    spareSlot1, setSpareSlot1, spareSlot2, setSpareSlot2,
-    roleOptions, isRTL, t
+    isRTL, t
 }: any) => {
     return (
         <View style={styles.headerComponent}>
@@ -195,7 +194,6 @@ const RosterHeader = React.memo(({
                 </View>
             )}
 
-            {/* Session Config Banner */}
             {(hasWitch || hasVoleur) && (
                 <TouchableOpacity
                     style={[styles.configBanner, isRTL && { flexDirection: 'row-reverse' }]}
@@ -210,6 +208,12 @@ const RosterHeader = React.memo(({
 
             {showConfig && (
                 <View style={styles.configPanel}>
+                    {hasVoleur && (
+                        <View style={styles.configSection}>
+                            <Text style={styles.configTitle}>{t('setup.thief_spares')}</Text>
+                            <Text style={{ fontSize: 12, color: Colors.textMuted }}>{t('setup.thief_spares_legacy')}</Text>
+                        </View>
+                    )}
                     {hasWitch && (
                         <View style={styles.configSection}>
                             <Text style={styles.configTitle}>{t('setup.witch_charges')}</Text>
@@ -246,33 +250,7 @@ const RosterHeader = React.memo(({
                         </View>
                     )}
 
-                    {hasVoleur && (
-                        <View style={styles.configSection}>
-                            <Text style={styles.configTitle}>{t('setup.thief_spares')}</Text>
-                            {[
-                                { label: t('setup.card_1'), val: spareSlot1, set: (v: string) => { setSpareSlot1(v); } },
-                                { label: t('setup.card_2'), val: spareSlot2, set: (v: string) => { setSpareSlot2(v); } },
-                            ].map(slot => (
-                                <View key={slot.label} style={styles.spareRow}>
-                                    <Text style={styles.spareLabel}>{slot.label}</Text>
-                                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.spareScroll}>
-                                        {roleOptions.map((r: any) => (
-                                            <TouchableOpacity
-                                                key={r.id}
-                                                style={[styles.sparePill, slot.val === r.id && styles.sparePillActive]}
-                                                onPress={() => slot.set(r.id)}
-                                                activeOpacity={0.7}
-                                            >
-                                                <Text style={[styles.sparePillText, slot.val === r.id && styles.sparePillTextActive]}>
-                                                    {t(`roles.${r.id}.name` as TranslationKey)}
-                                                </Text>
-                                            </TouchableOpacity>
-                                        ))}
-                                    </ScrollView>
-                                </View>
-                            ))}
-                        </View>
-                    )}
+
                 </View>
             )}
         </View>
@@ -340,18 +318,19 @@ export default function SetupScreen() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     };
 
-    const canProceed = players.length >= 4;
-
-    const factionCounts = useMemo(
-        () => calculateFactionCounts(players, assignedRoles),
-        [players, assignedRoles]
-    );
-
     const hasWitch = selectedRoles.includes('witch');
     const hasVoleur = selectedRoles.includes('voleur') || selectedRoles.includes('thief');
 
     const [spareSlot1, setSpareSlot1] = useState(voleurSpareCards[0] || '');
     const [spareSlot2, setSpareSlot2] = useState(voleurSpareCards[1] || '');
+
+    const isThiefConfigured = hasVoleur ? (!!spareSlot1 && !!spareSlot2) : true;
+    const canProceed = players.length >= 4 && isThiefConfigured;
+
+    const factionCounts = useMemo(
+        () => calculateFactionCounts(players, assignedRoles),
+        [players, assignedRoles]
+    );
 
     // Sync store with local state for spares
     useEffect(() => {
@@ -411,11 +390,6 @@ export default function SetupScreen() {
                                 setShowConfig={setShowConfig}
                                 witchPotions={witchPotions}
                                 setWitchCharges={setWitchCharges}
-                                spareSlot1={spareSlot1}
-                                setSpareSlot1={setSpareSlot1}
-                                spareSlot2={spareSlot2}
-                                setSpareSlot2={setSpareSlot2}
-                                roleOptions={roleOptions}
                                 isRTL={isRTL}
                                 t={t}
                             />
@@ -624,6 +598,10 @@ const styles = StyleSheet.create({
         borderWidth: 1, borderColor: Colors.accent + '30', marginBottom: Spacing.xs,
     },
     configBannerText: { flex: 1, color: Colors.accent, fontWeight: '700', fontSize: FontSize.sm },
+    thiefHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: 4 },
+    thiefSubtitle: { fontSize: 11, color: Colors.textMuted, marginBottom: Spacing.sm },
+    requiredBadge: { backgroundColor: Colors.warning, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+    requiredText: { color: '#000', fontSize: 10, fontWeight: '900', textTransform: 'uppercase' },
     configPanel: {
         marginHorizontal: Spacing.lg, backgroundColor: Colors.surface,
         borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.border,
