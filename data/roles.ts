@@ -68,7 +68,7 @@ export const ROLES: Role[] = [
         name: 'Loup Rouge',
         nameKey: 'role.loup_rouge',
         faction: 'werewolf',
-        nightOrder: 5.05, // position 5a — after Wolf pack (5), before Loup Noir (5.1)
+        nightOrder: 0.2, // position 0.2 — wakes before almost everyone to block powers
         description: "Chaque nuit après le vote des Loups, le Loup Rouge choisit secrètement un joueur à bloquer. Ce joueur ne pourra pas utiliser son pouvoir cette nuit.",
         actionPrompt: 'Loup Rouge : choisissez un joueur à bloquer cette nuit (ou passez).',
         icon: 'ban',
@@ -114,7 +114,7 @@ export const ROLES: Role[] = [
         name: 'Commissaire',
         nameKey: 'role.commissaire',
         faction: 'villager',
-        nightOrder: 3.5, // position 3.5 — after Salvateur (3), before Voyante (4)
+        nightOrder: 0.1, // position 0.1 — wakes first to block powers
         description: "Chaque nuit, le Commissaire interroge secrètement un joueur, le bloquant et l'empêchant d'utiliser son pouvoir. Avec le variant Révèle le Rôle activé, il sait aussi quel rôle a été bloqué.",
         actionPrompt: 'Commissaire : choisissez un joueur à interroger (bloquer) cette nuit (ou passez).',
         icon: 'shield',
@@ -352,7 +352,7 @@ export const ROLES: Role[] = [
         name: 'Corbeau',
         nameKey: 'role.corbeau',
         faction: 'villager',
-        nightOrder: 2,
+        nightOrder: 0,
         description: "Chaque nuit, le Corbeau désigne secrètement un joueur au Meneur. Ce joueur reçoit +2 votes lors du prochain vote du village.",
         actionPrompt: 'Corbeau : choisissez un joueur à marquer (+2 votes demain). Gardez cela secret.',
         icon: 'warning',

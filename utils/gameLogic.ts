@@ -110,7 +110,11 @@ export function generateNightOrder(
         .filter(r => r && r.nightOrder > 0)
         .filter(r => {
             // Night-1-only roles
-            if (round > 1 && (r.id === 'cupid' || r.id === 'wild_child' || r.id === 'wolfhound' || r.id === 'thief' || r.id === 'voleur')) {
+            if (round > 1 && (
+                r.id === 'cupid' || r.id === 'wild_child' || r.id === 'wolfhound' || 
+                r.id === 'thief' || r.id === 'voleur' ||
+                r.id === 'two_sisters' || r.id === 'three_brothers' || r.id === 'loup_bleu'
+            )) {
                 return false;
             }
             // White Werewolf only acts on even rounds
