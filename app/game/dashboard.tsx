@@ -106,6 +106,7 @@ export default function DashboardScreen() {
                                 player={player}
                                 roleId={assignedRoles[player.id]}
                                 showRole={showRoles}
+                                style={styles.gridItem}
                                 onPress={() => {
                                     if (player.isAlive && !player.isMayor) {
                                         setMayor(player.id);
@@ -271,6 +272,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: Spacing.sm,
+        justifyContent: 'space-between',
+    },
+    gridItem: {
+        width: '48%',
+        marginBottom: Spacing.sm,
     },
     hint: {
         fontSize: FontSize.xs,

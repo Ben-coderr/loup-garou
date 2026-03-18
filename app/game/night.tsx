@@ -270,11 +270,29 @@ export default function NightScreen() {
                 break;
             }
 
-            // ─── CORBEAU ───
-            case 'corbeau': {
+            // ─── LOUP ROUGE ───
+            case 'loup_rouge': {
                 if (selectedTarget) {
-                    markWithRaven(selectedTarget);
-                    recordNightAction(currentRole.id, selectedTarget, 'raven mark');
+                    blockPlayer(selectedTarget, 'loup_rouge');
+                    recordNightAction(currentRole.id, selectedTarget, 'blocked');
+                }
+                break;
+            }
+
+            // ─── COMMISSAIRE ───
+            case 'commissaire': {
+                if (selectedTarget) {
+                    blockPlayer(selectedTarget, 'commissaire');
+                    recordNightAction(currentRole.id, selectedTarget, 'interrogated');
+                }
+                break;
+            }
+
+            // ─── LOUP NOIR ───
+            case 'loup_noir': {
+                if (selectedTarget) {
+                    mutePlayer(selectedTarget, currentRound);
+                    recordNightAction(currentRole.id, selectedTarget, 'muted');
                 }
                 break;
             }
@@ -371,6 +389,9 @@ export default function NightScreen() {
     const isSeer = currentRole?.id === 'seer' || currentRole?.id === 'mystic_wolf';
     const needsTwoTargets = isCupid || isFlute;
 
+    // Addendum A: passive roles that just wake up but take no target action
+    const isPassiveRole = currentRole?.id === 'two_sisters' || currentRole?.id === 'three_brothers' || currentRole?.id === 'loup_bleu';
+
     // Addendum A: is the current role's player blocked?
     const currentRolePlayer = currentRole ? players.find(p => assignedRoles[p.id] === currentRole.id) : null;
     const isCurrentRoleBlocked = currentRolePlayer?.isBlockedTonight ?? false;
@@ -429,7 +450,7 @@ export default function NightScreen() {
     })();
 
     // Addendum A: show BlockedUI if current role player is blocked
-    if (isCurrentRoleBlocked && currentRole && (isLoupNoir || isLoupRouge || isCommissaire)) {
+    if (isCurrentRoleBlocked && currentRole) {
         return (
             <SafeAreaView style={styles.container}>
                 <BlockedUI
@@ -627,17 +648,23 @@ export default function NightScreen() {
                 {isVoleur && currentRound === 1 && (
                     <View style={styles.specialPanel}>
                         <Text style={styles.specialLabel}>{t('night_action.thief_spare')}</Text>
-                        {spareCardOptions.map(role => (
-                            <TouchableOpacity
-                                key={role.id}
-                                style={[styles.sparePill, selectedTarget === role.id && styles.sparePillActive]}
-                                onPress={() => setSelectedTarget(prev => prev === role.id ? null : role.id)}
-                            >
-                                <Text style={[styles.sparePillText, selectedTarget === role.id && styles.sparePillTextActive]}>
-                                    {t(`roles.${role.id}.name` as TranslationKey)}
-                                </Text>
-                            </TouchableOpacity>
-                        ))}
+                        <View style={{ flexDirection: 'row', gap: Spacing.md, justifyContent: 'center' }}>
+                            {spareCardOptions.map(role => (
+                                <TouchableOpacity
+                                    key={role.id}
+                                    style={[styles.sparePill, selectedTarget === role.id && styles.sparePillActive]}
+                                    onPress={() => setSelectedTarget(prev => prev === role.id ? null : role.id)}
+                                >
+                                    <Image 
+                                        source={getRoleImage(role.id, role.faction === 'werewolf' ? 'wolf' : 'village')} 
+                                        style={styles.spareIcon}
+                                    />
+                                    <Text style={[styles.sparePillText, selectedTarget === role.id && styles.sparePillTextActive]}>
+                                        {t(`roles.${role.id}.name` as TranslationKey)}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
                     </View>
                 )}
 
@@ -650,7 +677,7 @@ export default function NightScreen() {
             </View>
 
             {/* Player Selection */}
-            {!isLoupNoir && !isVoleur && (
+            {!(isVoleur && currentRound === 1) && !isPassiveRole && (
                 <>
                     <View style={{flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.sm}}>
                         <Text style={[styles.selectLabel, {marginBottom: 0, paddingHorizontal: 0}, isRTL && { textAlign: 'right' }]}>
@@ -687,8 +714,8 @@ export default function NightScreen() {
                                     <View key={player.id} style={styles.gridItemWrapper}>
                                         <PlayerCard
                                             player={player}
-                                            roleId={showRoles ? assignedRoles[player.id] : undefined}
-                                            showRole={showRoles}
+                                            roleId={isLoupNoir || showRoles ? assignedRoles[player.id] : undefined}
+                                            showRole={isLoupNoir || showRoles}
                                             selected={selectedTarget === player.id || selectedTarget2 === player.id}
                                             onPress={() => {
                                                 if (needsTwoTargets && selectedTarget && selectedTarget !== player.id) {
@@ -708,13 +735,13 @@ export default function NightScreen() {
                     </ScrollView>
                 </>
             )}
-            {isLoupNoir && <View style={styles.flex} />}
+
 
             {/* Bottom Actions */}
             <View style={[styles.bottomBar, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Button title={t('common.skip')} onPress={handleSkipRole} variant="ghost" size="md" />
                 <Button
-                    title={t('common.confirm')}
+                    title={isPassiveRole ? t('common.next') : t('common.confirm')}
                     onPress={handleConfirmAction}
                     variant="primary"
                     size="md"
@@ -800,13 +827,15 @@ const styles = StyleSheet.create({
     toggleText: { fontSize: FontSize.sm, fontWeight: '700', color: Colors.textMuted },
     toggleTextActive: { color: Colors.primary },
     sparePill: {
-        paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
-        borderRadius: BorderRadius.full, backgroundColor: Colors.surfaceElevated,
+        paddingHorizontal: Spacing.md, paddingVertical: Spacing.md,
+        borderRadius: BorderRadius.md, backgroundColor: Colors.surfaceElevated,
         borderWidth: 1, borderColor: Colors.border, marginBottom: Spacing.xs,
+        alignItems: 'center', gap: Spacing.xs, width: 100,
     },
     sparePillActive: { backgroundColor: Colors.primary + '30', borderColor: Colors.primary },
-    sparePillText: { fontSize: FontSize.sm, fontWeight: '600', color: Colors.textMuted },
-    sparePillTextActive: { color: Colors.primary },
+    spareIcon: { width: 48, height: 48, borderRadius: 8 },
+    sparePillText: { fontSize: FontSize.xs, fontWeight: '600', color: Colors.textMuted, textAlign: 'center' },
+    sparePillTextActive: { color: Colors.primary, fontWeight: '700' },
     selectLabel: {
         color: Colors.textMuted, fontSize: FontSize.sm, fontWeight: '600',
         textTransform: 'uppercase', letterSpacing: 1,

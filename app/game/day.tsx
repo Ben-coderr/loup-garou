@@ -17,7 +17,7 @@ import { getRoleImage } from '../../constants/roleImages';
 import { ROLE_MAP } from '../../data/roles';
 import { GameOverlays } from '../../components/game/GameOverlays';
 
-type DaySubPhase = 'announcement' | 'discussion' | 'nomination' | 'voting' | 'elimination';
+type DaySubPhase = 'announcement' | 'discussion' | 'nomination' | 'corbeau_action' | 'voting' | 'elimination';
 
 export default function DayScreen() {
     const router = useRouter();
@@ -27,7 +27,7 @@ export default function DayScreen() {
         addEvent, checkAndHandleVictory, mayorId, events,
         triggerBoucEmissaire, disableVote, clearRavenMark, winningFaction,
         pendingEliminationReveals, pendingHunterKill,
-        clearMuteAfterVote,
+        clearMuteAfterVote, markWithRaven
     } = useGameStore();
     const { discussionTimerMinutes, tieBreakRule } = useSettingsStore();
     const { t, isRTL } = useTranslation();
@@ -53,7 +53,10 @@ export default function DayScreen() {
     const [selectedSuicides, setSelectedSuicides] = useState<string[]>([]);
     const [isSuicideAction, setIsSuicideAction] = useState(false);
 
+    const [corbeauTarget, setCorbeauTarget] = useState<string | null>(null);
+
     const alivePlayers = players.filter(p => p.isAlive);
+    const hasAliveCorbeau = alivePlayers.some(p => assignedRoles[p.id] === 'corbeau');
 
     const timer = useTimer({
         initialSeconds: discussionTimerMinutes * 60,
@@ -325,8 +328,12 @@ export default function DayScreen() {
                         title={t('day_screen.go_to_vote')}
                         onPress={() => {
                             if (nominations.length > 0) {
-                                setSubPhase('voting');
-                                setActiveCandidate(nominations[0]);
+                                if (hasAliveCorbeau) {
+                                    setSubPhase('corbeau_action');
+                                } else {
+                                    setSubPhase('voting');
+                                    setActiveCandidate(nominations[0]);
+                                }
                             }
                         }}
                         variant="primary"
@@ -336,6 +343,63 @@ export default function DayScreen() {
                     />
                 </View>
                 <GameOverlays />
+            </SafeAreaView>
+        );
+    }
+
+    // ─── Corbeau Action Phase (Transition to Voting) ───
+    if (subPhase === 'corbeau_action') {
+        const handleCorbeauConfirm = () => {
+            if (corbeauTarget) {
+                markWithRaven(corbeauTarget);
+            }
+            setSubPhase('voting');
+            setActiveCandidate(nominations[0]);
+        };
+
+        return (
+            <SafeAreaView style={styles.container}>
+                <View style={styles.nightHeader}>
+                    <View style={styles.roundBadge}>
+                        <Ionicons name="warning" size={14} color={Colors.primaryLight} />
+                        <Text style={styles.roundText}>{t('roles.corbeau.name')}</Text>
+                    </View>
+                    <Text style={styles.stepText}>{t('day_screen.corbeau_prompt')}</Text>
+                </View>
+
+                <ScrollView contentContainerStyle={styles.playerGrid} showsVerticalScrollIndicator={false}>
+                    {alivePlayers.map(player => (
+                        <View key={player.id} style={styles.gridItemWrapper}>
+                            <PlayerCard
+                                player={player}
+                                roleId={showRoles ? assignedRoles[player.id] : undefined}
+                                showRole={showRoles}
+                                selected={corbeauTarget === player.id}
+                                onPress={() => {
+                                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                    setCorbeauTarget(prev => prev === player.id ? null : player.id);
+                                }}
+                            />
+                        </View>
+                    ))}
+                </ScrollView>
+
+                <View style={styles.bottomBar}>
+                    <Button 
+                        title={t('common.skip')} 
+                        onPress={() => handleCorbeauConfirm()} 
+                        variant="ghost" 
+                        size="md" 
+                    />
+                    <Button
+                        title={t('common.confirm')}
+                        onPress={handleCorbeauConfirm}
+                        variant="primary"
+                        size="md"
+                        disabled={!corbeauTarget}
+                        style={{ flex: 1 }}
+                    />
+                </View>
             </SafeAreaView>
         );
     }

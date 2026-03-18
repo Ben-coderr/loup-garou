@@ -75,6 +75,18 @@ export default function RolesScreen() {
         setDifficulty(currentDifficulty);
         const state = useGameStore.getState();
         
+        // Addendum A: If Thief (Voleur) is selected, force configuration of spare cards
+        if (localRoles.includes('voleur')) {
+            router.push('/game/thief_setup');
+            return;
+        }
+
+        // If Witch (Sorcière) is selected, force configuration of potions
+        if (localRoles.includes('witch')) {
+            router.push('/game/witch_setup');
+            return;
+        }
+
         // Multiplayer host skips assignment because it broadcasts directly
         if (state.gameMode === 'multiplayer' && useMultiplayerStore.getState().isHost) {
             state.assignRoles();

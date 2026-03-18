@@ -302,6 +302,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const oldRoleId = assignedRoles[playerId];
         set(s => ({
             assignedRoles: { ...s.assignedRoles, [playerId]: newRoleId },
+            players: s.players.map(p => p.id === playerId ? { ...p, roleId: newRoleId } : p)
         }));
         get().addEvent({
             round: currentRound,
