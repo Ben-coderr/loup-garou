@@ -1,5 +1,6 @@
+import { ThemedText as Text } from '../../components/ui/ThemedText';
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
+import { View, StyleSheet, ScrollView, Animated, Easing, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -10,13 +11,16 @@ import { ROLE_MAP } from '../../data/roles';
 import { Button } from '../../components/ui/Button';
 import { saveSession } from '../../db/database';
 import { generateId } from '../../utils/gameLogic';
+import { getRoleImage } from '../../constants/roleImages';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function VictoryScreen() {
     const router = useRouter();
     const {
-        players, assignedRoles, winningFaction, currentRound,
-        startedAt, endedAt, newGameSamePlayers, resetGame,
+        players, assignedRoles, winningFaction, winnerRoleId, currentRound,
+        startedAt, endedAt, newGameSamePlayers, resetGame, gameMode,
     } = useGameStore();
+    const { t, isRTL } = useTranslation();
 
     const scaleAnim = useRef(new Animated.Value(0)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -48,26 +52,43 @@ export default function VictoryScreen() {
             roundCount: currentRound,
             duration,
             winner: winningFaction || 'villager',
+            gameMode,
             players: players.map(p => ({
                 name: p.name,
                 roleId: assignedRoles[p.id] || 'villager',
                 survived: p.isAlive,
                 wasMayor: p.isMayor,
+                wasInfected: p.isInfected,
+                wasCharmed: p.isCharmed,
             })),
         }).catch(console.error);
     }, []);
 
-    const isWerewolvesWin = winningFaction === 'werewolf';
-    const winColor = isWerewolvesWin ? Colors.werewolf : Colors.villager;
-    const winIcon = isWerewolvesWin ? 'moon' : 'sunny';
-    const winText = isWerewolvesWin ? 'Werewolves Win!' : 'Village Wins!';
-    const winDesc = isWerewolvesWin
-        ? 'The werewolves have devoured enough villagers to take over the village.'
-        : 'The villagers have identified and eliminated all the werewolves!';
+    let winColor = Colors.villager;
+    let winIcon = 'sunny';
+    let winText = t('victory.village_wins');
+    let winDesc = t('victory.village_desc');
+
+    if (winningFaction === 'werewolf') {
+        winColor = Colors.werewolf;
+        winIcon = 'moon';
+        winText = t('victory.wolves_win');
+        winDesc = t('victory.wolves_desc');
+    } else if (winningFaction === 'solo' && winnerRoleId === 'loup_blanc') {
+        winColor = Colors.secondary;
+        winIcon = 'skull';
+        winText = t('victory.white_wolf_wins');
+        winDesc = t('victory.white_wolf_desc');
+    } else if (winningFaction === 'solo' && winnerRoleId === 'joueur_de_flute') {
+        winColor = Colors.lover;
+        winIcon = 'musical-notes';
+        winText = t('victory.flute_wins');
+        winDesc = t('victory.flute_desc');
+    }
 
     return (
         <SafeAreaView style={styles.container}>
-            <View style={styles.content}>
+            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 {/* Victory Animation */}
                 <Animated.View style={[styles.trophyContainer, { transform: [{ scale: scaleAnim }] }]}>
                     <View style={[styles.trophyCircle, { backgroundColor: winColor + '20', ...Shadow.glow(winColor) }]}>
@@ -81,17 +102,18 @@ export default function VictoryScreen() {
 
                     {/* Role Reveal */}
                     <View style={styles.revealSection}>
-                        <Text style={styles.revealTitle}>Full Role Reveal</Text>
+                        <Text style={styles.revealTitle}>{t('victory.roles_reveal')}</Text>
                         {players.map(player => {
                             const role = ROLE_MAP[assignedRoles[player.id]];
-                            const factionColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.accent : Colors.villager;
+                            const factionColor = role?.faction === 'werewolf' ? Colors.werewolf : role?.faction === 'solo' ? Colors.secondary : Colors.villager;
                             return (
-                                <View key={player.id} style={styles.revealRow}>
+                                <View key={player.id} style={[styles.revealRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                     <View style={[styles.statusDot, { backgroundColor: player.isAlive ? Colors.alive : Colors.dead }]} />
+                                    <Image source={getRoleImage(role?.id, role?.faction === 'werewolf' ? 'wolf' : 'village')} style={styles.revealRoleImage} />
                                     <Text style={[styles.revealName, !player.isAlive && styles.deadName]}>{player.name}</Text>
-                                    <View style={[styles.revealBadge, { backgroundColor: factionColor + '20' }]}>
+                                    <View style={[styles.revealBadge, { backgroundColor: factionColor + '20' }, isRTL && { flexDirection: 'row-reverse' }]}>
                                         <Ionicons name={role?.icon as any || 'person'} size={14} color={factionColor} />
-                                        <Text style={[styles.revealRole, { color: factionColor }]}>{role?.name || 'Unknown'}</Text>
+                                        <Text style={[styles.revealRole, { color: factionColor }]}>{role ? t(`roles.${role.id}.name` as any) : t('victory.unknown')}</Text>
                                     </View>
                                 </View>
                             );
@@ -99,27 +121,27 @@ export default function VictoryScreen() {
                     </View>
 
                     {/* Stats */}
-                    <View style={styles.statsRow}>
+                    <View style={[styles.statsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{currentRound}</Text>
-                            <Text style={styles.statLabel}>Rounds</Text>
+                            <Text style={styles.statLabel}>{t('victory.rounds')}</Text>
                         </View>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{players.length}</Text>
-                            <Text style={styles.statLabel}>Players</Text>
+                            <Text style={styles.statLabel}>{t('victory.players')}</Text>
                         </View>
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{players.filter(p => p.isAlive).length}</Text>
-                            <Text style={styles.statLabel}>Survived</Text>
+                            <Text style={styles.statLabel}>{t('victory.survivors')}</Text>
                         </View>
                     </View>
                 </Animated.View>
-            </View>
+            </ScrollView>
 
             {/* Bottom Actions */}
             <Animated.View style={[styles.bottomBar, { opacity: fadeAnim }]}>
                 <Button
-                    title="🔄 Replay (Same Players)"
+                    title={t('victory.replay')}
                     onPress={() => {
                         newGameSamePlayers();
                         router.replace('/game/roles');
@@ -127,9 +149,10 @@ export default function VictoryScreen() {
                     variant="primary"
                     size="lg"
                     fullWidth
+                    icon={<Ionicons name="refresh" size={20} color={Colors.textPrimary} />}
                 />
                 <Button
-                    title="New Game"
+                    title={t('victory.new_game')}
                     onPress={() => {
                         resetGame();
                         router.replace('/');
@@ -149,10 +172,10 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
     },
     content: {
-        flex: 1,
         alignItems: 'center',
         paddingHorizontal: Spacing.lg,
         paddingTop: Spacing.xl,
+        paddingBottom: Spacing.lg,
     },
     trophyContainer: {
         marginBottom: Spacing.lg,
@@ -231,6 +254,11 @@ const styles = StyleSheet.create({
         fontSize: FontSize.xs,
         fontWeight: '700',
     },
+    revealRoleImage: {
+        width: 28,
+        height: 28,
+        borderRadius: 4,
+    },
     statsRow: {
         flexDirection: 'row',
         gap: Spacing.lg,
@@ -258,5 +286,7 @@ const styles = StyleSheet.create({
         gap: Spacing.sm,
         borderTopWidth: 1,
         borderTopColor: Colors.border,
+        backgroundColor: Colors.background,
+        zIndex: 10,
     },
 });

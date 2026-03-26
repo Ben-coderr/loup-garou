@@ -10,12 +10,13 @@
     "scheme": "loup-garou",
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-font"
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1a1025"
+      "backgroundColor": "#001F7A"
     },
     "ios": {
       "supportsTablet": true,
@@ -24,9 +25,16 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundColor": "#1a1025"
+        "backgroundColor": "#001F7A"
       },
-      "package": "com.loupgarou.leader"
+      "package": "com.loupgarou.leader",
+      "permissions": [
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_WIFI_STATE",
+        "CHANGE_WIFI_MULTICAST_STATE",
+        "INTERNET"
+      ],
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png",

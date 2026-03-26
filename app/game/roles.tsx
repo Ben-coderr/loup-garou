@@ -1,21 +1,37 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { ThemedText as Text } from '../../components/ui/ThemedText';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { View, FlatList, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Colors, FontSize, Spacing, BorderRadius, Shadow } from '../../constants/theme';
 import { useGameStore } from '../../store/gameStore';
+import { useMultiplayerStore } from '../../store/multiplayerStore';
 import { SELECTABLE_ROLES, ROLE_MAP } from '../../data/roles';
 import { autoBalance } from '../../utils/gameLogic';
 import { Button } from '../../components/ui/Button';
 import { Difficulty } from '../../types';
+import { getRoleImage } from '../../constants/roleImages';
+import { useTranslation, TranslationKey } from '../../hooks/useTranslation';
 
 export default function RolesScreen() {
     const router = useRouter();
+    const { t, isRTL } = useTranslation();
     const { players, selectedRoles, setSelectedRoles, setDifficulty, difficulty } = useGameStore();
     const [localRoles, setLocalRoles] = useState<string[]>(selectedRoles);
     const [currentDifficulty, setCurrentDifficulty] = useState<Difficulty>(difficulty);
+
+    // Screen entry animation
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(20)).current;
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]).start();
+    }, []);
 
     const totalSelected = localRoles.length;
     const playerCount = players.length;
@@ -57,13 +73,37 @@ export default function RolesScreen() {
     const handleProceed = () => {
         setSelectedRoles(localRoles);
         setDifficulty(currentDifficulty);
-        router.push('/game/assign');
+        const state = useGameStore.getState();
+        
+        // Addendum A: If Thief (Voleur) is selected, force configuration of spare cards
+        if (localRoles.includes('voleur')) {
+            router.push('/game/thief_setup');
+            return;
+        }
+
+        // If Witch (Sorcière) is selected, force configuration of potions
+        if (localRoles.includes('witch')) {
+            router.push('/game/witch_setup');
+            return;
+        }
+
+        // Multiplayer host skips assignment because it broadcasts directly
+        if (state.gameMode === 'multiplayer' && useMultiplayerStore.getState().isHost) {
+            state.assignRoles();
+            state.startGame();
+            router.push('/game/night');
+        } else {
+            // Physical mode used to skip assignment, now it goes there for manual entry
+            // Digital mode also goes there for pass-the-phone
+            router.push('/game/assign');
+        }
     };
 
     const difficulties: { key: Difficulty; label: string; icon: string }[] = [
-        { key: 'beginner', label: 'Beginner', icon: 'leaf' },
-        { key: 'standard', label: 'Standard', icon: 'flash' },
-        { key: 'expert', label: 'Expert', icon: 'skull' },
+        { key: 'beginner', label: t('roles_setup.diff_beginner'), icon: 'leaf' },
+        { key: 'standard', label: t('roles_setup.diff_standard'), icon: 'flash' },
+        { key: 'expert', label: t('roles_setup.diff_expert'), icon: 'skull' },
+        { key: 'chaos', label: t('roles_setup.diff_chaos'), icon: 'infinite' },
     ];
 
     const renderRole = ({ item }: { item: typeof SELECTABLE_ROLES[0] }) => {
@@ -71,17 +111,20 @@ export default function RolesScreen() {
         const factionColor = item.faction === 'werewolf' ? Colors.werewolf : item.faction === 'solo' ? Colors.accent : Colors.villager;
 
         return (
-            <View style={[styles.roleRow, count > 0 && { borderColor: factionColor + '50' }]}>
-                <View style={[styles.roleIcon, { backgroundColor: factionColor + '20' }]}>
-                    <Ionicons name={item.icon as any} size={20} color={factionColor} />
-                </View>
-                <View style={styles.roleInfo}>
-                    <Text style={styles.roleName}>{item.name}</Text>
+            <View style={[styles.roleRow, count > 0 && { borderColor: factionColor + '50' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                {/* Role image 64×64 */}
+                <Image
+                    source={getRoleImage(item.id, item.faction === 'werewolf' ? 'wolf' : 'village')}
+                    style={styles.roleImage}
+                    resizeMode="cover"
+                />
+                <View style={[styles.roleInfo, isRTL && { alignItems: 'flex-end' }]}>
+                    <Text style={styles.roleName}>{t(`roles.${item.id}.name` as TranslationKey)}</Text>
                     <Text style={[styles.roleFaction, { color: factionColor }]}>
-                        {item.faction.charAt(0).toUpperCase() + item.faction.slice(1)}
+                        {item.faction === 'werewolf' ? t('roles_setup.faction_werewolf') : item.faction === 'solo' ? t('roles_setup.faction_solo') : t('roles_setup.faction_villager')}
                     </Text>
                 </View>
-                <View style={styles.roleControls}>
+                <View style={[styles.roleControls, isRTL && { flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity
                         onPress={() => removeRole(item.id)}
                         disabled={count === 0}
@@ -104,14 +147,15 @@ export default function RolesScreen() {
 
     return (
         <SafeAreaView style={styles.container}>
+          <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+                    <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={Colors.primary} />
                 </TouchableOpacity>
-                <View>
-                    <Text style={styles.headerTitle}>Select Roles</Text>
-                    <Text style={styles.headerSubtitle}>{totalSelected}/{playerCount} roles assigned</Text>
+                <View style={[styles.headerText, isRTL && { alignItems: 'flex-end' }]}>
+                    <Text style={[styles.headerTitle, isRTL && { textAlign: 'right' }]}>{t('roles_setup.title')}</Text>
+                    <Text style={[styles.headerSubtitle, isRTL && { textAlign: 'right' }]}>{t('roles_setup.assigned', { selected: totalSelected, total: playerCount })}</Text>
                 </View>
                 <View style={[styles.countBadge, isBalanced && styles.countBadgeOk]}>
                     <Text style={[styles.countText, isBalanced && styles.countTextOk]}>
@@ -121,7 +165,7 @@ export default function RolesScreen() {
             </View>
 
             {/* Auto-Balance Presets */}
-            <View style={styles.presetsRow}>
+            <View style={[styles.presetsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 {difficulties.map(d => (
                     <TouchableOpacity
                         key={d.key}
@@ -149,12 +193,12 @@ export default function RolesScreen() {
                 {!isBalanced && (
                     <Text style={styles.warningText}>
                         {totalSelected < playerCount
-                            ? `Need ${playerCount - totalSelected} more role${playerCount - totalSelected > 1 ? 's' : ''}`
-                            : `${totalSelected - playerCount} too many roles`}
+                            ? t('roles_setup.need_more', { count: playerCount - totalSelected })
+                            : t('roles_setup.too_many', { count: totalSelected - playerCount })}
                     </Text>
                 )}
                 <Button
-                    title="Assign Roles"
+                    title={t('roles_setup.assign_btn')}
                     onPress={handleProceed}
                     variant="primary"
                     size="lg"
@@ -163,6 +207,7 @@ export default function RolesScreen() {
                     icon={<Ionicons name="shuffle" size={20} color={Colors.textPrimary} />}
                 />
             </View>
+          </Animated.View>
         </SafeAreaView>
     );
 }
@@ -186,6 +231,11 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: Colors.border,
+    },
+    headerText: {
+        flex: 1,
     },
     headerTitle: {
         fontSize: FontSize.xl,
@@ -197,7 +247,6 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary,
     },
     countBadge: {
-        marginLeft: 'auto',
         backgroundColor: Colors.warning + '20',
         paddingHorizontal: Spacing.md,
         paddingVertical: Spacing.xs,
@@ -259,12 +308,11 @@ const styles = StyleSheet.create({
         padding: Spacing.md,
         gap: Spacing.md,
     },
-    roleIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
+    roleImage: {
+        width: 64,
+        height: 64,
+        borderRadius: 8,
+        overflow: 'hidden',
     },
     roleInfo: {
         flex: 1,

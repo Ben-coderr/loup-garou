@@ -1,55 +1,58 @@
 // ──────────────────────────────────────
-// Loup Garou Leader — Dark Theme
+// Loup Garou Leader — Premium Dark Theme
 // ──────────────────────────────────────
 
 export const Colors = {
-    // Base palette — deep purple/black (darkness-first UI)
-    background: '#0d0a14',
-    surface: '#1a1025',
-    surfaceElevated: '#241a33',
-    surfaceHighlight: '#2e2240',
+    // Primary palette (matching logo but brighter for UI contrast)
+    primary: '#2B4DFF',       // bright electric blue against dark
+    primaryDark: '#0B207E',   // dark blue from logo
+    primaryLight: '#5C7AFF',
+    primaryMuted: '#2B4DFF26', // 15% opacity
 
-    // Primary accents
-    primary: '#8b5cf6',       // vivid purple
-    primaryLight: '#a78bfa',
-    primaryDark: '#6d28d9',
-    primaryMuted: '#4c1d95',
+    // Secondary / Accents
+    secondary: '#FF6584',     // coral pink accent
+    accent: '#43E97B',        // mint green (success / CTA)
 
-    // Secondary
-    secondary: '#c084fc',     // lighter purple
-    accent: '#e879f9',        // magenta/fuchsia accent
+    // Neutrals - Near Black / Deepest Navy
+    background: '#080911',      // very deep near-black
+    surface: '#11131E',         // slightly elevated very dark blue/gray
+    surfaceElevated: '#1A1D2B', // elevated card bg
+    surfaceHighlight: '#222538',// hover / highlight
 
-    // Status colors
-    alive: '#22c55e',         // green
-    dead: '#6b7280',          // grey
-    deadRed: '#ef4444',       // red
-    lover: '#f472b6',         // pink
-    mayor: '#fbbf24',         // gold
-    werewolf: '#dc2626',      // red
-    villager: '#3b82f6',      // blue
+    // Borders
+    border: '#24283B',          // clean low-contrast border
+    borderLight: '#32374E',
+    divider: '#1A1D2B',
 
     // Text
-    textPrimary: '#f5f3ff',
-    textSecondary: '#c4b5fd',
-    textMuted: '#7c6f99',
-    textDark: '#3b3252',
+    textPrimary: '#FFFFFF',     // pure white
+    textSecondary: '#A0A0C0',   // cool gray
+    textMuted: '#68688A',       // darker gray
+    textDark: '#3B3B5C',
 
-    // UI elements
-    border: '#362a4a',
-    borderLight: '#4a3d63',
-    divider: '#2a1f3d',
-    overlay: 'rgba(13, 10, 20, 0.85)',
+    // Overlay
+    overlay: 'rgba(0, 0, 0, 0.7)', // darker overlay
 
-    // Alerts
-    success: '#22c55e',
-    warning: '#f59e0b',
-    danger: '#ef4444',
-    info: '#3b82f6',
+    // Semantic
+    success: '#43E97B',
+    warning: '#FFD166',
+    danger: '#FF4D6D',
+    error: '#FF4D6D',
+    info: '#4CC9F0',
 
-    // Night/Day phase indicators
-    nightSky: '#1e1b4b',
-    daySky: '#4338ca',
-    dusk: '#581c87',
+    // Game-specific status colors
+    alive: '#43E97B',
+    dead: '#6B7280',
+    deadRed: '#FF4D6D',
+    lover: '#FF6584',
+    mayor: '#FFD166',
+    werewolf: '#FF4D6D',
+    villager: '#4CC9F0',
+
+    // Phase indicators
+    nightSky: '#1A1A2E',
+    daySky: '#4B44CC',
+    dusk: '#6C63FF',
 };
 
 export const Spacing = {
@@ -79,20 +82,69 @@ export const FontSize = {
     hero: 36,
 };
 
+export const Typography = {
+    display: {
+        fontSize: 32,
+        fontWeight: '800' as const,
+        letterSpacing: -0.5,
+        color: Colors.textPrimary,
+    },
+    h1: {
+        fontSize: 26,
+        fontWeight: '700' as const,
+        color: Colors.textPrimary,
+    },
+    h2: {
+        fontSize: 22,
+        fontWeight: '700' as const,
+        color: Colors.textPrimary,
+    },
+    h3: {
+        fontSize: 18,
+        fontWeight: '600' as const,
+        color: Colors.textPrimary,
+    },
+    body: {
+        fontSize: 15,
+        fontWeight: '400' as const,
+        lineHeight: 22,
+        color: Colors.textPrimary,
+    },
+    caption: {
+        fontSize: 12,
+        fontWeight: '400' as const,
+        color: Colors.textSecondary,
+    },
+    label: {
+        fontSize: 13,
+        fontWeight: '600' as const,
+        letterSpacing: 0.5,
+        textTransform: 'uppercase' as const,
+        color: Colors.textSecondary,
+    },
+};
+
 export const Shadow = {
     sm: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.3,
+        shadowOpacity: 0.25,
         shadowRadius: 4,
         elevation: 3,
     },
     md: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.4,
+        shadowOpacity: 0.3,
         shadowRadius: 8,
         elevation: 6,
+    },
+    lg: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.3,
+        shadowRadius: 16,
+        elevation: 8,
     },
     glow: (color: string) => ({
         shadowColor: color,
@@ -101,4 +153,11 @@ export const Shadow = {
         shadowRadius: 12,
         elevation: 8,
     }),
+    primary: {
+        shadowColor: '#6C63FF',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.35,
+        shadowRadius: 12,
+        elevation: 6,
+    },
 };

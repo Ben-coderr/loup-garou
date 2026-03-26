@@ -1,7 +1,9 @@
+import { ThemedText as Text } from '../ui/ThemedText';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { Colors, BorderRadius, FontSize, Spacing, Shadow } from '../../constants/theme';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface FactionCounterProps {
     werewolves: number;
@@ -10,21 +12,22 @@ interface FactionCounterProps {
 }
 
 export function FactionCounter({ werewolves, villagers, total }: FactionCounterProps) {
+    const { t, isRTL } = useTranslation();
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, isRTL && { flexDirection: 'row-reverse' }]}>
             {/* Villagers */}
             <View style={styles.factionBlock}>
                 <View style={[styles.iconCircle, { backgroundColor: Colors.villager + '25' }]}>
                     <Ionicons name="people" size={20} color={Colors.villager} />
                 </View>
                 <Text style={[styles.count, { color: Colors.villager }]}>{villagers}</Text>
-                <Text style={styles.label}>Villagers</Text>
+                <Text style={styles.label}>{t('dashboard.villagers')}</Text>
             </View>
 
             {/* VS */}
             <View style={styles.vsContainer}>
                 <Text style={styles.vs}>VS</Text>
-                <Text style={styles.totalText}>{total} alive</Text>
+                <Text style={styles.totalText}>{t('dashboard.total_alive', { total: total })}</Text>
             </View>
 
             {/* Werewolves */}
@@ -33,7 +36,7 @@ export function FactionCounter({ werewolves, villagers, total }: FactionCounterP
                     <Ionicons name="moon" size={20} color={Colors.werewolf} />
                 </View>
                 <Text style={[styles.count, { color: Colors.werewolf }]}>{werewolves}</Text>
-                <Text style={styles.label}>Wolves</Text>
+                <Text style={styles.label}>{t('dashboard.wolves')}</Text>
             </View>
         </View>
     );
@@ -51,6 +54,7 @@ const styles = StyleSheet.create({
         paddingVertical: Spacing.md,
         paddingHorizontal: Spacing.lg,
         gap: Spacing.lg,
+        ...Shadow.lg,
     },
     factionBlock: {
         alignItems: 'center',
